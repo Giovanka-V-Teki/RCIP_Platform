@@ -2,13 +2,16 @@ import difflib
 import html
 import re
 
+# Ambang materialitas: bila skor kemiripan (similarity) di bawah 0,98, perubahan diberi indikasi material. Ini hanya penanda awal; keputusan material tetap oleh Analis dan Manajer.
 MATERIAL_THRESHOLD = 0.98
 
 
+# Normalisasi spasi: spasi ganda, tab, dan baris baru dijadikan satu spasi, supaya perbedaan tata letak tidak terbaca sebagai perubahan isi pasal.
 def _norm(t: str) -> str:
     return re.sub(r"\s+", " ", t).strip()
 
 
+# Membandingkan teks satu pasal versi lama dengan versi baru memakai difflib.SequenceMatcher (pustaka bawaan Python, tanpa AI). Mengembalikan similarity 0–1, indikasi material, dan diff_html: kata yang dihapus diberi tag <del>, kata yang ditambah diberi tag <ins>.
 def compare_texts(base: str, new: str) -> dict:
     """Diff deterministik (tanpa AI). change_type None bila teks identik setelah normalisasi spasi."""
     a, b = _norm(base), _norm(new)
