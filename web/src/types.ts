@@ -48,6 +48,7 @@ export type Finding = { id: string; title: string; description: string; kind: st
   obligation?: { id: string; summary: string; state: string; citation: Citation } | null; control?: { id: string; title: string } | null;
   assessment_id?: string | null; closure: { submitted_by?: string | null; submitted_at?: string | null; closed_by?: string | null; closed_at?: string | null; rationale?: string | null };
   risk_acceptance?: { rationale: string; accepted_by?: string | null; review_date?: string | null } | null; reopened_count: number;
+  root_cause?: string | null; recommendation?: string | null; priority?: string | null;
   actions: Action[]; action_count?: number; approvals?: any[]; timeline?: any[] };
   export type Facet = { value: string | number; count: number };
 export type Facets = { instrument_type: Facet[]; status: Facet[]; issuer: Facet[]; year: Facet[];
