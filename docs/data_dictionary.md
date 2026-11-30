@@ -9,32 +9,32 @@ Konvensi: semua ID UUID v4; waktu `timestamptz` (UTC); tanggal hukum `date`. Kol
 | `compliance.applicability_decision` | Keputusan keberlakuan W7 (titik kendali #2) dengan sitasi & snapshot profil. | 21 |
 | `compliance.assessment` | Kesimpulan efektivitas desain & operasional; sign-off (titik kendali #4). | 22 |
 | `compliance.compliance_report` | Laporan W14; ISSUED imutabel (trigger), penerbit ≠ pembangkit (titik kendali #6). | 2 |
-| `compliance.control` | Kontrol mitigasi beserta pemiliknya. | 36 |
+| `compliance.control` | Kontrol mitigasi beserta pemiliknya. | 38 |
 | `compliance.evidence` | Bukti kontrol / bukti penutupan tindakan; ACCEPTED imutabel (trigger). | 62 |
-| `compliance.finding` | Temuan W12 dengan severity, pemilik, target, penutupan (titik kendali #5). | 15 |
-| `compliance.legal_position` | Posisi hukum Peninjau Hukum (berversi) atas eskalasi perubahan, keberlakuan, atau kewajiban. | 3 |
-| `compliance.legal_position_citation` | Pasal yang disitasi posisi hukum, menunjuk versi pasal tertentu (provision_version). | 2 |
+| `compliance.finding` | Temuan W12 dengan severity, pemilik, target, penutupan (titik kendali #5). | 18 |
+| `compliance.legal_position` | Posisi hukum Peninjau Hukum (berversi) atas eskalasi perubahan, keberlakuan, atau kewajiban. | 0 |
+| `compliance.legal_position_citation` | Pasal yang disitasi posisi hukum, menunjuk versi pasal tertentu (provision_version). | 0 |
 | `compliance.obligation` | Kewajiban terstruktur; AI_DRAFT tidak pernah dihitung/dipetakan (ditegakkan DB). | 48 |
 | `compliance.obligation_control_map` | Pemetaan banyak-ke-banyak kewajiban ↔ kontrol (trigger memblokir draf AI). | 36 |
 | `compliance.organisation_profile` | Profil organisasi sintetis berversi; dasar keputusan keberlakuan. | 1 |
 | `compliance.remediation_action` | Tindakan remediasi dengan tenggat asli + riwayat perpanjangan. | 12 |
 | `compliance.risk` | Risiko ketidakpatuhan per kewajiban. | 36 |
-| `corpus.change` | Perubahan per ketentuan + status reviu W5 (titik kendali #1) dan permukaan dampak. | 10 |
+| `corpus.change` | Perubahan per ketentuan + status reviu W5 (titik kendali #1) dan permukaan dampak. | 8 |
 | `corpus.change_set` | Perbandingan dua versi dokumen. | 7 |
 | `corpus.document` | Identitas peraturan (nomor kanonik unik) dan status keberlakuannya. | 35 |
-| `corpus.document_version` | Versi imutabel sebuah dokumen setelah PUBLISHED (trigger). | 39 |
+| `corpus.document_version` | Versi imutabel sebuah dokumen setelah PUBLISHED (trigger). | 41 |
 | `corpus.provision` | Identitas ketentuan (Pasal) lintas versi. | 133 |
-| `corpus.provision_version` | Teks ketentuan pada versi tertentu; target semua sitasi; imutabel bila versinya terbit. | 160 |
-| `corpus.regulatory_source` | Otoritas/portal asal dokumen (OJK, BI, JDIH). | 3 |
-| `corpus.relationship` | Silsilah antardokumen (mengubah/mencabut/merujuk) dengan sitasi penetap. | 5 |
+| `corpus.provision_version` | Teks ketentuan pada versi tertentu; target semua sitasi; imutabel bila versinya terbit. | 193 |
+| `corpus.regulatory_source` | Otoritas/portal asal dokumen (OJK, BI, JDIH). | 4 |
+| `corpus.relationship` | Silsilah antardokumen (mengubah/mencabut/merujuk) dengan sitasi penetap. | 1 |
 | `corpus.taxonomy_label` | Label taksonomi terkendali (tema, populasi) — saran aturan dikonfirmasi manusia. | 40 |
-| `platform.ai_call_log` | Setiap panggilan AI: templat+versi, model, prompt, respons mentah, validasi skema, grounding. | 55 |
-| `platform.app_user` | Akun pengguna dan perannya (8 persona + tambahan sintetis). Password PBKDF2. | 13 |
-| `platform.approval` | Keputusan maker-checker pada 6 titik kendali; append-only; snapshot status objek. | 94 |
-| `platform.audit_event` | Jejak audit append-only (trigger menolak UPDATE/DELETE). Setiap transisi status. | 150 |
+| `platform.ai_call_log` | Setiap panggilan AI: templat+versi, model, prompt, respons mentah, validasi skema, grounding. | 87 |
+| `platform.app_user` | Akun pengguna dan perannya (8 persona + tambahan sintetis). Password PBKDF2. | 14 |
+| `platform.approval` | Keputusan maker-checker pada 6 titik kendali; append-only; snapshot status objek. | 172 |
+| `platform.audit_event` | Jejak audit append-only (trigger menolak UPDATE/DELETE). Setiap transisi status. | 747 |
 | `platform.config` | Parameter runtime teraudit (FR-GOV-007) dengan batas min/maks. | 10 |
 | `platform.copilot_review` | Permintaan tinjauan manusia atas jawaban copilot berkeyakinan rendah (FR-COP-005). | 0 |
-| `platform.outbox` | Event domain (transactional outbox) untuk pemrosesan asinkron oleh worker. | 0 |
+| `platform.outbox` | Event domain (transactional outbox) untuk pemrosesan asinkron oleh worker. | 2 |
 
 ## `compliance.applicability_decision`
 
@@ -196,11 +196,15 @@ Temuan W12 dengan severity, pemilik, target, penutupan (titik kendali #5).
 | `risk_review_date` | date | ya |  |  |
 | `reopened_count` | integer | tidak |  | Default: `0`. |
 | `updated_at` | timestamp with time zone | tidak |  | Default: `now()`. |
+| `root_cause` | text | ya |  |  |
+| `recommendation` | text | ya |  |  |
+| `priority` | character varying | ya |  |  |
 
 Aturan (CHECK):
 - `ck_finding_closure_sod`: `CHECK (((closed_by IS NULL) OR (raised_by IS NULL) OR (closed_by <> raised_by)))`
 - `ck_finding_severity`: `CHECK ((severity = ANY (ARRAY['CRITICAL'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text])))`
 - `ck_finding_state`: `CHECK ((state = ANY (ARRAY['OPEN'::text, 'ACTION_PLANNED'::text, 'IN_REMEDIATION'::text, 'PENDING_CLOSURE_VALIDATION'::text, 'CLOSED'::text, 'RISK_ACCEPTED'::text, 'REVIEW_REQUIRED'::text])))`
+- `finding_priority_check`: `CHECK (((priority IS NULL) OR ((priority)::text = ANY ((ARRAY['HIGH'::character varying, 'MEDIUM'::character varying, 'LOW'::character varying])::text[]))))`
 
 ## `compliance.legal_position`
 
