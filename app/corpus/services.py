@@ -281,8 +281,40 @@ def publish_version(db: Session, dv: DocumentVersion) -> None:
                        {"pending": pending})
     dv.state = VersionState.PUBLISHED.value
     doc = db.get(Document, dv.document_id)
-    doc.status = DocumentStatus.IN_FORCE.value
+    # FR-RKM-007: tanggal berlaku di masa depan → dokumen "belum berlaku" (NOT_YET_IN_FORCE)
+    doc.status = (DocumentStatus.NOT_YET_IN_FORCE.value if dv.effective_date > date.today()
+                  else DocumentStatus.IN_FORCE.value)
 
+
+def activate_due_documents(db: Session) -> list[str]:
+    """FR-RKM-010: dokumen NOT_YET_IN_FORCE otomatis menjadi IN_FORCE saat tanggal berlakunya tiba."""
+    from app.platform.governance import audit
+    activated = []
+    for doc in db.scalars(select(Document).where(Document.status == DocumentStatus.NOT_YET_IN_FORCE.value)):
+        latest = db.scalar(select(DocumentVersion).where(
+            DocumentVersion.document_id == doc.id, DocumentVersion.state == VersionState.PUBLISHED.value)
+            .order_by(DocumentVersion.version_number.desc()).limit(1))
+        if latest and latest.effective_date <= date.today():
+            doc.status = DocumentStatus.IN_FORCE.value
+            # actor_id None = principal sistem; dasar perubahan = tanggal berlaku
+            audit(db, None, "STATUS_AUTO_TRANSITIONED", "document", doc.id,
+                  before={"status": DocumentStatus.NOT_YET_IN_FORCE.value},
+                  after={"status": doc.status, "basis": "DATE", "effective_date": str(latest.effective_date)})
+            activated.append(str(doc.id))
+    return activated
+
+
+def auto_changeset(db: Session, dv: DocumentVersion) -> ChangeSet | None:
+    """FR-RCI-001: versi baru terbit → ChangeSet otomatis terhadap versi terbit sebelumnya."""
+    prev = db.scalar(select(DocumentVersion).where(
+        DocumentVersion.document_id == dv.document_id, DocumentVersion.state == VersionState.PUBLISHED.value,
+        DocumentVersion.version_number < dv.version_number).order_by(DocumentVersion.version_number.desc()).limit(1))
+    if prev is None:
+        return None  # versi pertama: belum ada pembanding
+    if db.scalar(select(ChangeSet).where(ChangeSet.base_version_id == prev.id, ChangeSet.new_version_id == dv.id)):
+        return None  # sudah pernah dibandingkan
+    cs, _ = compute_changes(db, prev, dv)
+    return cs
 
 def resolve_citations(db: Session, ids: list[str]) -> CitationResolveResponse:
     valid: dict[str, uuid.UUID] = {}

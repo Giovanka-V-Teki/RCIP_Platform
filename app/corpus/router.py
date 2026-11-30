@@ -403,6 +403,7 @@ def correct_provision(pv_id: str, body: ProvisionCorrection, db: Session = Depen
     before = {"text": pv.text, "low_confidence_text": pv.low_confidence_text}  # nilai lama untuk jejak audit
     # koreksi manual sekaligus menandai teks OCR sudah diperiksa analis
     pv.text, pv.corrected_by_human, pv.low_confidence_text = body.text, True, False
+    pv.segmentation_confidence = 1.0  # FR-RKM-006 BR-3: koreksi manusia → keyakinan 1.0
     dv.state = VersionState.UNDER_CORRECTION.value  # versi berstatus "sedang dikoreksi" (masih draf)
     audit(db, user.id, "PROVISION_CORRECTED", "provision_version", pv.id, before=before, after={"text": body.text})
     db.commit()
@@ -437,10 +438,14 @@ def publish(version_id: str, db: Session = Depends(get_db),
     dv = _get(db, DocumentVersion, version_id)
     services.publish_version(db, dv)
     audit(db, user.id, "VERSION_PUBLISHED", "document_version", dv.id)
+    cs = services.auto_changeset(db, dv)  # FR-RCI-001: perbandingan otomatis dengan versi terbit sebelumnya
+    if cs:
+        cs.created_by = user.id
+        audit(db, user.id, "CHANGESET_CREATED", "change_set", cs.id, after={"trigger": "NEW_VERSION_PUBLISHED"})
     db.commit()
     _share(db, dv.document_id)  # status terbit ikut dibagikan ke tim
-    return ResponseWrapper(data={"version_id": str(dv.id), "state": dv.state})
-
+    return ResponseWrapper(data={"version_id": str(dv.id), "state": dv.state,
+                                 "change_set_id": str(cs.id) if cs else None})
 
 @router.get("/api/v1/corpus/search", response_model=ResponseWrapper[list])
 def search(q: str, limit: int = Query(10, ge=1, le=50), instrument_type: Optional[str] = None,
