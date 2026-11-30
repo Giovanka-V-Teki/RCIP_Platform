@@ -9,7 +9,9 @@ Durasi ±20 menit. Persiapan: database demo dari `python -m seed.generate --seed
 | 1 | `executive` | Beranda | Postur sebagai kalimat (pembilang/penyebut), draf AI tidak dihitung, kesenjangan bersitasi, tenggat & keterlambatan |
 | 2 | `analyst` | Pusat Regulasi → Korpus | 30 dokumen (OJK/BI/JDIH), label taksonomi, relasi pencabutan POJK S-12/2024 → S-09/2016 |
 | 3 | `analyst` | Perubahan → SEOJK S-29/2022 v1→v2 | Diff per kata (uji penetrasi 1→2 kali), indikasi material ≠ keputusan; validasi materialitas + alasan |
-| 4 | `manager` | Perubahan → konfirmasi | **Titik kendali 1**; permukaan dampak dicatat; lihat juga POJK 11 (24→12 jam) yang sudah dikonfirmasi |
+| 3a | `legal` | Antrian hukum → **Buka** perubahan yang dieskalasi analis → isi posisi hukum + pilih pasal sitasi → **Kirim** | Posisi hukum wajib bersitasi dan berversi (tabel `legal_position`); Peninjau Hukum tidak dapat memvalidasi atau menyetujui |
+| 3b | `analyst` → `legal` → `analyst` | Korpus → Relasi dokumen → **Usulkan relasi** (mis. SUPERSEDES) → legal **Minta revisi** → analis **Ajukan ulang** | Alur revisi relasi; dokumen yang dicabut/digantikan hanya boleh diberi REFERS_TO |
+| 4 | `manager` | Perubahan → konfirmasi; Relasi → Setujui | **Titik kendali 1**; status dokumen target relasi berubah otomatis; permukaan dampak dicatat; lihat juga POJK 11 (24→12 jam) yang sudah dikonfirmasi |
 | 5 | `officer` | Kepatuhan → Keberlakuan → Susun | Saran aturan + kode alasan untuk PBI S-22/2020; keputusan manusia "Berlaku" (izin PJP) berbeda dari saran; sitasi pasal |
 | 6 | `manager` | Keberlakuan → Setujui | **Titik kendali 2**; coba setujui sebagai penyusun → ditolak |
 | 7 | `officer` | Korpus → Ekstrak Pasal 15 → Kewajiban | Draf AI, "Mengapa AI mengusulkan ini?" (frasa disorot, model, grounding), keyakinan rendah wajib dikonfirmasi |

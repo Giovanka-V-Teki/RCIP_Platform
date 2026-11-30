@@ -51,12 +51,16 @@ def login(body: LoginRequest, request: Request, db: Session = Depends(get_db)):
         recent.append(now_ts)
         _failed[key] = recent
         count_event("login_failed")
-        db.add(AuditEvent(actor_type="SYSTEM", action="LOGIN_FAILED", object_type="auth",
+        db.add(AuditEvent(actor_type="SYSTEM", action="LOGIN_FAILURE", object_type="auth",  # nama event sesuai FRD FR-GOV-001
                           after_state={"username": body.username[:64]}, correlation_id=uuid.uuid4()))
         db.commit()
         raise AppError(401, "BAD_CREDENTIALS", "Username atau password salah")
     _failed.pop(key, None)
     count_event("login_success")
+    # FR-GOV-001 BR-2: login yang berhasil juga diaudit (bukan hanya yang gagal)
+    db.add(AuditEvent(actor_type="USER", actor_id=user.id, action="LOGIN_SUCCESS", object_type="auth",
+                      object_id=user.id, correlation_id=uuid.uuid4()))
+    db.commit()
     return ResponseWrapper(data={"access_token": create_token(user), "role": user.role,
                                  "username": user.username, "user_id": str(user.id)})
 

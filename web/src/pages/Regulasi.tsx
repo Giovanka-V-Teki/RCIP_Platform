@@ -132,7 +132,7 @@ export function Regulasi({ ctx }: { ctx: Ctx }) {
             <div className="row" style={{ marginTop: 8 }}>{d.versions.map(v => <span key={v.id} className="row" style={{ gap: 4 }}>
               {/* Tombol pilih versi; versi yang ditarik diberi keterangan "(ditarik)" */}
               <button className={`btn sm ${v.id === sel ? "primary" : ""}`} onClick={() => setSel(v.id)}>v{v.version_number}{v.state === "WITHDRAWN" ? " (ditarik)" : ""}</button>
-              {analyst && v.state !== "PUBLISHED" && v.state !== "WITHDRAWN" && <button className="btn sm" disabled={busy} onClick={() => run(() => api(`/corpus/versions/${v.id}/publish`, { method: "POST" }), `Versi ${v.version_number} dipublikasikan dan dibekukan.`)}>Publikasikan</button>}
+              {analyst && v.state !== "PUBLISHED" && v.state !== "WITHDRAWN" && <button className="btn sm" disabled={busy} onClick={() => run(() => api(`/corpus/versions/${v.id}/publish`, { method: "POST" }), `Versi ${v.version_number}dipublikasikan dan dibekukan.${v.version_number > 1 ? " Perbandingan dengan versi sebelumnya dibuat otomatis di Perubahan regulasi." : ""}`)}>Publikasikan </button>}
             </span>)}</div>
             {/* Tombol Hapus/Tarik versi & Hapus dokumen (khusus Analis); kosongkan pilihan bila versi yang dibuka ikut terhapus */}
             {analyst && <CorpusActions role={ctx.me.role} doc={d} busy={busy} run={run} onRemoved={id => { if (d.versions.some(v => v.id === sel) && (id === d.id || id === sel)) setSel(""); }} />}
