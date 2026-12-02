@@ -115,6 +115,33 @@ export function Regulasi({ ctx }: { ctx: Ctx }) {
         </section> : <Empty>Pilih versi dokumen di samping untuk membaca pasalnya.</Empty>}
       </div>
       <aside>
+        {/* Daftarkan dokumen diletakkan PALING ATAS agar Analis tidak perlu menggulir ke bawah daftar dokumen */}
+        {analyst && <section className="panel">
+          <h2>Daftarkan dokumen</h2>
+          <div className="form">
+            <label className="field">Nomor regulasi<input value={nd.canonical_number} onChange={e => setNd({ ...nd, canonical_number: e.target.value })} placeholder="POJK 4/POJK.05/2021" /></label>
+            <label className="field">Judul<input value={nd.title_id} onChange={e => setNd({ ...nd, title_id: e.target.value })} placeholder="Penerapan Manajemen Risiko bagi Bank Umum" /></label>
+            <label className="field">Jenis instrumen<select value={nd.instrument_type} onChange={e => setNd({ ...nd, instrument_type: e.target.value })}>{INSTRUMENTS.map(x => <option key={x}>{x}</option>)}</select></label>
+                        <div className="form-2">
+              <label className="field">Tahun (kosong = dari nomor)<input type="number" value={nd.year} onChange={e => setNd({ ...nd, year: e.target.value })} placeholder="2022" /></label>
+              <label className="field">Rujukan lembaran<input value={nd.gazette_ref} onChange={e => setNd({ ...nd, gazette_ref: e.target.value })} placeholder="LN 2022/No. 196" /></label>
+              <label className="field">Tanggal penetapan<input type="date" value={nd.enacted_date} onChange={e => setNd({ ...nd, enacted_date: e.target.value })} /></label>
+              <label className="field">Tanggal pengundangan<input type="date" value={nd.promulgated_date} onChange={e => setNd({ ...nd, promulgated_date: e.target.value })} /></label>
+            </div>
+            {/* [A11] sumber wajib dipilih dari registri; sumber yang belum disetujui Manajer tidak muncul */}
+            <label className="field">Sumber regulasi<select value={nd.source_id} onChange={e => setNd({ ...nd, source_id: e.target.value })}>
+              <option value="">Pilih sumber aktif</option>{activeSources.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
+            {sources && !activeSources.length && <p className="small muted" style={{ margin: 0 }}>Belum ada sumber aktif. Daftarkan di menu <button className="rowlink" style={{ display: "inline", padding: 0 }} onClick={() => ctx.go("sumber")}>Sumber regulasi</button>.</p>}
+            <button className="btn primary" disabled={busy || !nd.canonical_number || !nd.title_id || !nd.source_id} onClick={() => run(async () => {
+              // issuer diisi dari penerbit sumber agar konsisten
+              const src = activeSources.find(x => x.id === nd.source_id);
+                            await api("/corpus/documents", { body: { canonical_number: nd.canonical_number, title_id: nd.title_id, instrument_type: nd.instrument_type,
+                source_id: nd.source_id, issuer: src?.issuer_name, year: nd.year ? Number(nd.year) : null, enacted_date: nd.enacted_date || null,
+                promulgated_date: nd.promulgated_date || null, gazette_ref: nd.gazette_ref || null } });
+              setNd(EMPTY_ND);
+            }, "Dokumen terdaftar. Unggah versi pertamanya.")}>Daftarkan dokumen</button>
+          </div>
+        </section>}
         <section className="panel">
           <h2>Dokumen</h2>
           {/* [A12] kotak pencarian + filter status & jenis instrumen */}
@@ -143,32 +170,6 @@ export function Regulasi({ ctx }: { ctx: Ctx }) {
         {/* [A15] ubah judul/nomor/jenis/penerbit dokumen terpilih (matriks: Perubahan status dokumen U = Analis) */}
         {selDoc && canDo(ctx.me.role, "doc_status", "U") && <DocEdit key={`edit-${selDoc.id}`} doc={selDoc} busy={busy} run={run} />}
         {selDoc && <DocGovernance key={selDoc.id} doc={selDoc} docs={docs || []} ctx={ctx} onChange={reload} />}
-        {analyst && <section className="panel">
-          <h2>Daftarkan dokumen</h2>
-          <div className="form">
-            <label className="field">Nomor regulasi<input value={nd.canonical_number} onChange={e => setNd({ ...nd, canonical_number: e.target.value })} placeholder="POJK 4/POJK.05/2021" /></label>
-            <label className="field">Judul<input value={nd.title_id} onChange={e => setNd({ ...nd, title_id: e.target.value })} placeholder="Penerapan Manajemen Risiko bagi Bank Umum" /></label>
-            <label className="field">Jenis instrumen<select value={nd.instrument_type} onChange={e => setNd({ ...nd, instrument_type: e.target.value })}>{INSTRUMENTS.map(x => <option key={x}>{x}</option>)}</select></label>
-                        <div className="form-2">
-              <label className="field">Tahun (kosong = dari nomor)<input type="number" value={nd.year} onChange={e => setNd({ ...nd, year: e.target.value })} placeholder="2022" /></label>
-              <label className="field">Rujukan lembaran<input value={nd.gazette_ref} onChange={e => setNd({ ...nd, gazette_ref: e.target.value })} placeholder="LN 2022/No. 196" /></label>
-              <label className="field">Tanggal penetapan<input type="date" value={nd.enacted_date} onChange={e => setNd({ ...nd, enacted_date: e.target.value })} /></label>
-              <label className="field">Tanggal pengundangan<input type="date" value={nd.promulgated_date} onChange={e => setNd({ ...nd, promulgated_date: e.target.value })} /></label>
-            </div>
-            {/* [A11] sumber wajib dipilih dari registri; sumber yang belum disetujui Manajer tidak muncul */}
-            <label className="field">Sumber regulasi<select value={nd.source_id} onChange={e => setNd({ ...nd, source_id: e.target.value })}>
-              <option value="">Pilih sumber aktif</option>{activeSources.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>
-            {sources && !activeSources.length && <p className="small muted" style={{ margin: 0 }}>Belum ada sumber aktif. Daftarkan di menu <button className="rowlink" style={{ display: "inline", padding: 0 }} onClick={() => ctx.go("sumber")}>Sumber regulasi</button>.</p>}
-            <button className="btn primary" disabled={busy || !nd.canonical_number || !nd.title_id || !nd.source_id} onClick={() => run(async () => {
-              // issuer diisi dari penerbit sumber agar konsisten
-              const src = activeSources.find(x => x.id === nd.source_id);
-                            await api("/corpus/documents", { body: { canonical_number: nd.canonical_number, title_id: nd.title_id, instrument_type: nd.instrument_type,
-                source_id: nd.source_id, issuer: src?.issuer_name, year: nd.year ? Number(nd.year) : null, enacted_date: nd.enacted_date || null,
-                promulgated_date: nd.promulgated_date || null, gazette_ref: nd.gazette_ref || null } });
-              setNd(EMPTY_ND);
-            }, "Dokumen terdaftar. Unggah versi pertamanya.")}>Daftarkan dokumen</button>
-          </div>
-        </section>}
       </aside>
     </div>
   </>;
