@@ -431,6 +431,9 @@ def propose_relationship(
         target_document_id=body.target_document_id,
         relation_type=body.relation_type,
         citing_provision_version_id=citation_id,
+        note=body.note,
+        affected_provisions=affected,
+        proposed_by=user.id
     )
 
     db.add(r)

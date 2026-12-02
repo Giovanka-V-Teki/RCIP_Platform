@@ -65,7 +65,7 @@ export function Regulasi({ ctx }: { ctx: Ctx }) {
   // [A13] unggah versi: URL asal WAJIB; berkas yang sama persis dengan versi lain ditolak (DUPLICATE_SUSPECTED)
   const upload = (docId: string, file: File, origin: string, eff: string, got: string) => run(async () => {
   const form = new FormData();
-
+  form.append("file", file); form.append("origin_url", origin.trim());
   form.append("effective_date", eff);  // tanggal berlaku diisi analis (bukan tanggal hari ini)
   form.append("retrieved_at", got);    // BR-RKM-002-1: tanggal berkas diambil dari sumbernya (wajib)
     try {
@@ -544,8 +544,8 @@ const { run, busy } = useAction(ctx.notify, onDone);
     {analyst && r.state === "REVISION_REQUESTED" && !incoming && <div className="form" style={{ marginTop: 6 }}>
       <div className="form-2"><label className="field">Jenis relasi<select value={rev.relation_type} onChange={e => setRev({ ...rev, relation_type: e.target.value })}>{RELATION_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <label className="field">Pasal penetap<select value={rev.citing} onChange={e => setRev({ ...rev, citing: e.target.value })}><option value="">Pilih pasal</option>{provs.map(p => <option key={p.provision_version_id} value={p.provision_version_id}>{p.number_label}</option>)}</select></label></div>
-      <div><button className="btn sm primary" disabled={busy || !rev.citing} onClick={() => run(() => api(`${url}/resubmit`, { body: { relation_type: rev.relation_type, citing_provision_version_id: rev.citing } }), "Relasi diajukan ulang ke Manajer.")}>Ajukan ulang</button></div></div>}
-
+      {rev.relation_type === "PARTIALLY_REVOKES" && <AffectedPicker target={docs?.find(d => d.id === r.target_document_id)} value={affected} onChange={setAffected} />}
+      <div><button className="btn sm primary" disabled={busy || !rev.citing || (rev.relation_type === "PARTIALLY_REVOKES" && !affected.length)} onClick={() => run(() => api(`${url}/resubmit`, { body: { relation_type: rev.relation_type, citing_provision_version_id: rev.citing, ...(rev.relation_type === "PARTIALLY_REVOKES" ? { affected_provision_version_ids: affected } : {}) } }), "Relasi diajukan ulang ke Manajer.")}>Ajukan ulang</button></div></div>}
     {role === "COMPLIANCE_MANAGER" && r.state === "REVISION_REQUESTED" && <p className="small muted" style={{ margin: "4px 0" }}>Analis sedang melakukan revisi. Persetujuan dapat diberikan setelah relasi diajukan ulang.</p>}
     {manager && r.state === "PROPOSED" && <div className="form" style={{ marginTop: 6 }}>
       <label className="field">Alasan (wajib bila menolak)<input value={text} onChange={e => setText(e.target.value)} /></label>

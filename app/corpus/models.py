@@ -68,6 +68,7 @@ class DocumentVersion(Base):
     file_name = Column(String)
     mime_type = Column(String)
     size_bytes = Column(BigInteger)
+    uploaded_by = Column(UUID(as_uuid=True), ForeignKey("platform.app_user.id"))
     # BR-RKM-002-1: tanggal pengambilan berkas dari sumbernya (wajib; migrasi 014)
     retrieved_at = Column(DateTime(timezone=True), nullable=False, server_default=func.now())
 

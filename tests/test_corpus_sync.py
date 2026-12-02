@@ -1,7 +1,4 @@
-"""Sinkronisas    r = client.post(f"{P}/corpus/documents/{doc}/versions", headers=h, files={"file": ("u.txt", content.encode())},
-                    data={"effective_date": str(effective), "origin_url": ORIGIN})
-    assert r.status_code == 200, r.texti korpus tim (app/corpus/sync.py): draf ikut dibagikan, perubahan terbaru menang,
-penghapusan diteruskan, impor idempoten, dan ekspor otomatis dari endpoint."""
+"""Sinkronisasi korpus tim (app/corpus/sync.py): draf ikut dibagikan, perubahan terbaru menang, penghapusan diteruskan, impor idempoten, dan ekspor otomatis dari endpoint."""
 import json
 import uuid
 from datetime import date
