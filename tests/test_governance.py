@@ -3,7 +3,7 @@ pemindaian berkas, pembatasan laju login, correlation ID, dan amplop error."""
 import uuid
 from datetime import date
 
-from tests.conftest import ORIGIN, P, approve_applicability, login, make_active_obligation, uid
+from tests.conftest import ORIGIN, RETRIEVED, P, approve_applicability, login, make_active_obligation, uid
 
 
 def _doc_with_two_versions(client, v1, v2, title="Pelaporan Insiden Bank Umum"):
@@ -14,7 +14,7 @@ def _doc_with_two_versions(client, v1, v2, title="Pelaporan Insiden Bank Umum"):
     for body in (v1, v2):
         unique = f"Dokumen uji {uuid.uuid4().hex}\n{body}"  # pembuka unik → lolos cek duplikat berkas
         vid = client.post(f"{P}/corpus/documents/{doc}/versions", headers=a, files={"file": ("t.txt", unique.encode())},
-                          data={"effective_date": str(date.today()), "origin_url": ORIGIN}).json()["data"]["version_id"]
+                          data={"effective_date": str(date.today()), "origin_url": ORIGIN, "retrieved_at": RETRIEVED}).json()["data"]["version_id"]
         client.post(f"{P}/corpus/versions/{vid}/publish", headers=a)
         vids.append(vid)
     return doc, vids
@@ -40,7 +40,8 @@ def _doc_with_unpublished_version(client, body, title="Pelaporan Insiden Bank Um
         files={"file": ("t.txt", unique.encode())},
         data={
             "effective_date": str(date.today()),
-            "origin_url": ORIGIN
+            "origin_url": ORIGIN,
+            "retrieved_at": RETRIEVED
         }
     )
 
@@ -121,7 +122,12 @@ def test_relationship_citation_version_withdrawn(client):
     )
 
     assert withdraw.status_code == 200, withdraw.text
-    assert withdraw.json()["data"]["state"] == "WITHDRAWN"
+    # FRD: penarikan diajukan Analis, berlaku setelah disetujui Manajer Kepatuhan
+    wid = withdraw.json()["data"]["withdrawal"]["id"]
+    decided = client.post(f"{P}/corpus/withdrawals/{wid}/decision", headers=login(client, "manager"),
+                          json={"outcome": "APPROVED"})
+    assert decided.status_code == 200, decided.text
+    assert decided.json()["data"]["state"] == "WITHDRAWN"
 
     # Pastikan provision tetap tersimpan setelah versi ditarik
     provisions_after = client.get(
@@ -327,14 +333,14 @@ def test_relationship_unresolved_citation(client):
 def test_relationship_and_taxonomy(client):
     a, m = login(client, "analyst"), login(client, "manager")
     d1, (v1, _) = _doc_with_two_versions(client, "Pasal 1\nBank wajib A.", "Pasal 1\nBank wajib A.", title="Manajemen Risiko Teknologi Informasi Bank Umum")
-    d2, _ = _doc_with_two_versions(client, "Pasal 1\nBank wajib B.", "Pasal 1\nBank wajib B.", title="Perubahan atas Manajemen Risiko Teknologi Informasi Bank Umum")
+    d2, (w1, _) = _doc_with_two_versions(client, "Pasal 1\nBank wajib B.", "Pasal 1\nBank wajib B.", title="Perubahan atas Manajemen Risiko Teknologi Informasi Bank Umum")
     labels = client.get(f"{P}/corpus/documents/{d1}/labels", headers=a).json()["data"]
     assert {"Risiko TI dan siber", "Bank umum"} <= {lb["value"] for lb in labels} and all(lb["state"] == "SUGGESTED" for lb in labels)
     assert client.post(f"{P}/corpus/documents/{d1}/labels", headers=a, json={"dimension": "THEME", "value": "teks bebas"}).status_code == 422
     assert client.post(f"{P}/corpus/labels/{labels[0]['id']}/confirm", headers=a).json()["data"]["state"] == "CONFIRMED"
     rel = client.post(f"{P}/corpus/relationships", headers=a, json={"source_document_id": d2, "target_document_id": d1, "relation_type": "AMENDS"}).json()["data"]["id"]
     assert client.post(f"{P}/corpus/relationships/{rel}/confirm", headers=m).json()["error_code"] == "CITATION_REQUIRED"
-    pv = client.get(f"{P}/corpus/versions/{v1}/provisions", headers=a).json()["data"][0]["provision_version_id"]
+    pv = client.get(f"{P}/corpus/versions/{w1}/provisions", headers=a).json()["data"][0]["provision_version_id"]
     rel2 = client.post(f"{P}/corpus/relationships", headers=a, json={"source_document_id": d2, "target_document_id": d1,
                        "relation_type": "AMENDS", "citing_provision_version_id": pv}).json()["data"]["id"]
     assert client.post(f"{P}/corpus/relationships/{rel2}/confirm", headers=m).json()["data"]["state"] == "CONFIRMED"
@@ -381,8 +387,8 @@ def test_relationship_confirmed_by_manager_not_legal(client):
     Analis mengajukan → Manajer setujui/tolak → status dokumen otomatis berubah; Analis tidak dapat menyetujui."""
     a, m, legal = login(client, "analyst"), login(client, "manager"), login(client, "legal")
     d1, (v1, _) = _doc_with_two_versions(client, "Pasal 1\nBank wajib A.", "Pasal 1\nBank wajib A.")
-    d2, _ = _doc_with_two_versions(client, "Pasal 1\nBank wajib B.", "Pasal 1\nBank wajib B.")
-    pv = client.get(f"{P}/corpus/versions/{v1}/provisions", headers=a).json()["data"][0]["provision_version_id"]
+    d2, (w1, _) = _doc_with_two_versions(client, "Pasal 1\nBank wajib B.", "Pasal 1\nBank wajib B.")
+    pv = client.get(f"{P}/corpus/versions/{w1}/provisions", headers=a).json()["data"][0]["provision_version_id"]
     rel = client.post(f"{P}/corpus/relationships", headers=a, json={"source_document_id": d2, "target_document_id": d1,
                       "relation_type": "REVOKES", "citing_provision_version_id": pv}).json()["data"]["id"]
     url = f"{P}/corpus/relationships/{rel}"
@@ -430,8 +436,8 @@ def test_relationship_rejected_by_manager(client):
     """Manajer menolak dengan alasan wajib; status dokumen target tidak berubah."""
     a, m = login(client, "analyst"), login(client, "manager")
     d1, (v1, _) = _doc_with_two_versions(client, "Pasal 1\nBank wajib A.", "Pasal 1\nBank wajib A.")
-    d2, _ = _doc_with_two_versions(client, "Pasal 1\nBank wajib B.", "Pasal 1\nBank wajib B.")
-    pv = client.get(f"{P}/corpus/versions/{v1}/provisions", headers=a).json()["data"][0]["provision_version_id"]
+    d2, (w1, _) = _doc_with_two_versions(client, "Pasal 1\nBank wajib B.", "Pasal 1\nBank wajib B.")
+    pv = client.get(f"{P}/corpus/versions/{w1}/provisions", headers=a).json()["data"][0]["provision_version_id"]
     rel = client.post(f"{P}/corpus/relationships", headers=a, json={"source_document_id": d2, "target_document_id": d1,
                       "relation_type": "REVOKES", "citing_provision_version_id": pv}).json()["data"]["id"]
     url = f"{P}/corpus/relationships/{rel}"
@@ -451,11 +457,11 @@ def test_relationship_invalid_status_transition_from_revoked(client):
     d1, (v1, _) = _doc_with_two_versions(
         client, "Pasal 1\nBank wajib A.", "Pasal 1\nBank wajib A."
     )
-    d2, _ = _doc_with_two_versions(
+    d2, (w1, _) = _doc_with_two_versions(
         client, "Pasal 1\nBank wajib B.", "Pasal 1\nBank wajib B."
     )
     pv = client.get(
-        f"{P}/corpus/versions/{v1}/provisions", headers=a
+        f"{P}/corpus/versions/{w1}/provisions", headers=a
     ).json()["data"][0]["provision_version_id"]
 
     # Relasi REVOKES pertama: dokumen menjadi REVOKED
@@ -515,12 +521,12 @@ def test_relationship_refers_to_revoked_target_with_warning(client):
     d1, (v1, _) = _doc_with_two_versions(
         client, "Pasal 1\nBank wajib A.", "Pasal 1\nBank wajib A."
     )
-    d2, _ = _doc_with_two_versions(
+    d2, (w1, _) = _doc_with_two_versions(
         client, "Pasal 1\nBank wajib B.", "Pasal 1\nBank wajib B."
     )
 
     pv = client.get(
-        f"{P}/corpus/versions/{v1}/provisions", headers=a
+        f"{P}/corpus/versions/{w1}/provisions", headers=a
     ).json()["data"][0]["provision_version_id"]
 
     # Buat dokumen target menjadi REVOKED terlebih dahulu
@@ -667,8 +673,8 @@ def test_relationship_supersedes_sets_superseded_status(client):
     setelah itu hanya REFERS_TO yang boleh diajukan ke dokumen tersebut."""
     a, m = login(client, "analyst"), login(client, "manager")
     d1, (v1, _) = _doc_with_two_versions(client, "Pasal 1\nBank wajib A.", "Pasal 1\nBank wajib A.")
-    d2, _ = _doc_with_two_versions(client, "Pasal 1\nBank wajib B.", "Pasal 1\nBank wajib B.")
-    pv = client.get(f"{P}/corpus/versions/{v1}/provisions", headers=a).json()["data"][0]["provision_version_id"]
+    d2, (w1, _) = _doc_with_two_versions(client, "Pasal 1\nBank wajib B.", "Pasal 1\nBank wajib B.")
+    pv = client.get(f"{P}/corpus/versions/{w1}/provisions", headers=a).json()["data"][0]["provision_version_id"]
     body = {"source_document_id": d2, "target_document_id": d1, "citing_provision_version_id": pv}
 
     rel = client.post(f"{P}/corpus/relationships", headers=a, json={**body, "relation_type": "SUPERSEDES"})

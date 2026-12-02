@@ -255,7 +255,7 @@ def persist_segments(
 # Fungsi utama unggah dokumen: extract_text -> segment_text -> persist_segments.
 # Hasilnya versi baru berstatus SEGMENTED_DRAFT yang masih bisa dikoreksi analis.
 def ingest_version(db: Session, document: Document, filename: str, data: bytes, effective_date: date,
-                   origin_url: str, object_key: str) -> tuple[DocumentVersion, int]:
+                   origin_url: str, object_key: str, retrieved_at=None) -> tuple[DocumentVersion, int]:
     # [5g] ex.text = teks mentah, ex.method = cara memperoleh, ex.ocr_pages = halaman OCR
     ex = extract_text(filename, data)
     segments = segment_text(ex.text)  # pecah teks menjadi pasal-pasal
@@ -269,6 +269,8 @@ def ingest_version(db: Session, document: Document, filename: str, data: bytes, 
                          state=VersionState.PARSING.value,
                          extraction_method=ex.method,  # [5g] disimpan agar UI & auditor tahu teks ini dari OCR atau bukan
                          ocr_pages=ex.ocr_pages)
+    if retrieved_at is not None:  # BR-RKM-002-1: tanggal pengambilan dari sumber
+        dv.retrieved_at = retrieved_at
     db.add(dv)
     db.flush()
     # [5g] bila ada halaman OCR, semua pasal versi ini ditandai "perlu konfirmasi analis"

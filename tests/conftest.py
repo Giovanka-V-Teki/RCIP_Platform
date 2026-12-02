@@ -92,6 +92,7 @@ def login(client, username):
 P = "/api/v1"
 # URL asal wajib untuk setiap unggahan (FR-RKM-002); berada di bawah situs sumber OJK
 ORIGIN = "https://www.ojk.go.id/id/regulasi/uji"
+RETRIEVED = "2026-01-15"  # BR-RKM-002-1: tanggal pengambilan wajib pada setiap unggahan
 
 
 def uid(client, h, name):
@@ -112,7 +113,7 @@ def make_active_obligation(client, text_body=None):
     body = f"Dokumen uji {_uuid.uuid4().hex}\n{body}"
     vid = client.post(f"{P}/corpus/documents/{doc}/versions", headers=analyst,
                       files={"file": ("t.txt", body.encode())},
-                      data={"effective_date": str(_date.today()), "origin_url": ORIGIN}).json()["data"]["version_id"]
+                      data={"effective_date": str(_date.today()), "origin_url": ORIGIN, "retrieved_at": RETRIEVED}).json()["data"]["version_id"]
     client.post(f"{P}/corpus/versions/{vid}/publish", headers=analyst)
     pv = client.get(f"{P}/corpus/versions/{vid}/provisions", headers=analyst).json()["data"][0]["provision_version_id"]
     approve_applicability(client, vid, [pv])
