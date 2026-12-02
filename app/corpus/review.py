@@ -127,8 +127,11 @@ def _coverage(db: Session, cs: ChangeSet, changed: int) -> dict:
         return set(db.scalars(select(ProvisionVersion.provision_id).where(ProvisionVersion.document_version_id == vid)))
     base, new = pids(cs.base_version_id), pids(cs.new_version_id)
     union = len(base | new)
+        # pasal yang tersentuh perubahan; PROVISION_RENUMBERED menyentuh dua nomor (lama & baru) sekaligus
+    pv_ids = [x for row in db.execute(select(Change.base_pv_id, Change.new_pv_id).where(Change.change_set_id == cs.id)) for x in row if x]
+    touched = len(set(db.scalars(select(ProvisionVersion.provision_id).where(ProvisionVersion.id.in_(pv_ids))))) if pv_ids else changed
     return {"provisions_base": len(base), "provisions_new": len(new), "provisions_total": union,
-            "unchanged": union - changed, "status": "NO_CHANGE" if changed == 0 else "OPEN",
+            "unchanged": union - touched, "status": "NO_CHANGE" if changed == 0 else "OPEN",
             "trigger_type": cs.trigger_type, "is_cross_document": False}
 
 @router.get("/changesets", response_model=ResponseWrapper[list])
@@ -545,6 +548,9 @@ def confirm_relationship(
     if new_status:
         before = target.status
         target.status = new_status
+                # FR-RKM-010: dasar perubahan status = relasi yang dikonfirmasi Manajer (bukan override)
+        target.status_basis, target.status_justification, target.transitional_note = "RELATIONSHIP", None, None
+        target.status_changed_by, target.status_changed_at = user.id, func.now()
         audit(
             db,
             user.id,
@@ -554,6 +560,7 @@ def confirm_relationship(
             before={"status": before},
             after={
                 "status": new_status,
+                "basis": "RELATIONSHIP",
                 "relationship_id": str(r.id)
             }
         )

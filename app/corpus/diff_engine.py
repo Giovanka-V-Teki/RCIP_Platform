@@ -35,3 +35,21 @@ def compare_texts(base: str, new: str) -> dict:
     numbers_changed = re.findall(r"\d+", a) != re.findall(r"\d+", b)
     return {"change_type": "TEXT_MODIFIED", "similarity": sim,
             "is_material": numbers_changed or sim < MATERIAL_THRESHOLD, "diff_html": " ".join(x for x in parts if x)}
+
+# FR-RCI-002 krit. 4: pasal yang teksnya sama persis tetapi nomornya berubah (mis. Pasal 5 lama menjadi Pasal 6)
+# dipasangkan sebagai PROVISION_RENUMBERED, bukan "dihapus + ditambah" atau "teks diubah". Deterministik, tanpa AI.
+def pair_renumbered(base: list, new: list) -> list[tuple]:
+    """base/new: ProvisionVersion yang belum berpasangan. Mengembalikan [(pasal_lama, pasal_baru)] yang teksnya identik."""
+    pairs, used = [], set()
+    for b in base:
+        n = next((x for x in new if x.id not in used and x.provision_id != b.provision_id
+                  and _norm(x.text) == _norm(b.text)), None)
+        if n is not None:
+            pairs.append((b, n))
+            used.add(n.id)
+    return pairs
+
+
+# Tampilan perubahan nomor: nomor lama dicoret, nomor baru disisipkan, lalu teks pasalnya (tidak berubah)
+def renumber_html(old_label: str, new_label: str, text: str) -> str:
+    return f"<del>{html.escape(old_label)}</del> <ins>{html.escape(new_label)}</ins> {html.escape(_norm(text))}"

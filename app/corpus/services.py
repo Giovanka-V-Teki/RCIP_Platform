@@ -7,7 +7,7 @@ import pymupdf  # PyMuPDF
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from app.corpus.diff_engine import compare_texts
+from app.corpus.diff_engine import compare_texts, pair_renumbered, renumber_html
 from app.corpus.models import (Change, ChangeSet, Document, DocumentVersion, Provision, ProvisionVersion,
                                RegulatorySource)
 from app.corpus.segmenter import Segment, segment_text
@@ -297,6 +297,9 @@ def publish_version(db: Session, dv: DocumentVersion) -> None:
     # FR-RKM-007: tanggal berlaku di masa depan → dokumen "belum berlaku" (NOT_YET_IN_FORCE)
     doc.status = (DocumentStatus.NOT_YET_IN_FORCE.value if dv.effective_date > date.today()
                   else DocumentStatus.IN_FORCE.value)
+        # FR-RKM-010: dasar status = tanggal berlaku versi yang terbit
+    doc.status_basis, doc.status_justification, doc.transitional_note = "DATE", None, None
+    doc.status_changed_at = func.now()
 
 
 # Dijalankan Celery worker setiap jam: dokumen NOT_YET_IN_FORCE yang tanggal berlakunya sudah tiba diubah menjadi IN_FORCE, dan dicatat di jejak audit sebagai aksi sistem.
@@ -310,6 +313,7 @@ def activate_due_documents(db: Session) -> list[str]:
             .order_by(DocumentVersion.version_number.desc()).limit(1))
         if latest and latest.effective_date <= date.today():
             doc.status = DocumentStatus.IN_FORCE.value
+            doc.status_basis, doc.status_changed_by, doc.status_changed_at = "DATE", None, func.now()
             # actor_id None = principal sistem; dasar perubahan = tanggal berlaku
             audit(db, None, "STATUS_AUTO_TRANSITIONED", "document", doc.id,
                   before={"status": DocumentStatus.NOT_YET_IN_FORCE.value},
@@ -396,6 +400,17 @@ def compute_changes(db: Session, base: DocumentVersion, new: DocumentVersion, co
     bmap = {pv.provision_id: pv for pv in db.scalars(select(ProvisionVersion).where(ProvisionVersion.document_version_id == base.id))}
     nmap = {pv.provision_id: pv for pv in db.scalars(select(ProvisionVersion).where(ProvisionVersion.document_version_id == new.id))}
     changes: list[Change] = []
+        # FR-RCI-002 krit. 4: teks sama tetapi nomor pasal berubah → PROVISION_RENUMBERED (bukan TEXT_MODIFIED / hapus + tambah)
+    same = {p for p in bmap.keys() & nmap.keys() if compare_texts(bmap[p].text, nmap[p].text)["change_type"] is None}
+    labels = dict(db.execute(select(Provision.id, Provision.number_label)
+                             .where(Provision.id.in_(list(bmap.keys() | nmap.keys())))).all())
+    for b, n in pair_renumbered([v for p, v in bmap.items() if p not in same], [v for p, v in nmap.items() if p not in same]):
+        c = Change(change_set_id=cs.id, provision_id=n.provision_id, base_pv_id=b.id, new_pv_id=n.id, similarity=1,
+                   change_type=ChangeType.PROVISION_RENUMBERED.value, is_material=False, review_state="DETECTED",
+                   diff_html=renumber_html(labels.get(b.provision_id, ""), labels.get(n.provision_id, ""), n.text))
+        db.add(c)
+        changes.append(c)
+        del bmap[b.provision_id], nmap[n.provision_id]  # sudah dipasangkan; sisanya dibandingkan seperti biasa
     for pid in bmap.keys() | nmap.keys():
         b, n = bmap.get(pid), nmap.get(pid)
         if b and n:

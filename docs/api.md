@@ -56,6 +56,7 @@ _Dibangkitkan otomatis (`python -m app.api_docs`) dari kode. Spesifikasi lengkap
 | GET | `/api/v1/compliance/legal-queue` | Antrian Peninjau Hukum: semua eskalasi yang menunggu posisi hukum, dikumpulkan di satu tempat |
 | GET | `/api/v1/compliance/obligations` | List Obligations |
 | POST | `/api/v1/compliance/obligations/extract` | Extract |
+| POST | `/api/v1/compliance/obligations/manual` | Jalur manual (FR-AOM-004 d): Pejabat menyusun kewajiban tanpa AI; masuk Validasi → persetujuan Manajer |
 | POST | `/api/v1/compliance/obligations/{ob_id}/controls/{control_id}` | Map Control |
 | POST | `/api/v1/compliance/obligations/{ob_id}/decision` | Decide |
 | POST | `/api/v1/compliance/obligations/{ob_id}/escalate` | W8 (FRD Eksibit 33; TRD AOM.ESCALATED_TO_LEGAL): IN_VALIDATION → PENDING_LEGAL oleh Pejabat Kepatuhan, pertanyaan wajib. |
@@ -89,6 +90,7 @@ _Dibangkitkan otomatis (`python -m app.api_docs`) dari kode. Spesifikasi lengkap
 | PATCH | `/api/v1/corpus/documents/{doc_id}` | Perbaiki judul/jenis/penerbit kapan saja; nomor regulasi hanya selama belum pernah terbit |
 | GET | `/api/v1/corpus/documents/{doc_id}/as-of` | Document As Of |
 | POST | `/api/v1/corpus/documents/{doc_id}/versions` | Upload Version |
+| POST | `/api/v1/corpus/documents/{doc_id}/status` | Override status dokumen oleh Analis (FR-RKM-010 b): justifikasi wajib; SUPERSEDED_WITH_TRANSITION wajib catatan transisi |
 | GET | `/api/v1/corpus/facets` | Catalog Facets |
 | PATCH | `/api/v1/corpus/provision-versions/{pv_id}` | Correct Provision |
 | POST | `/api/v1/corpus/provision-versions/{pv_id}/confirm-text` | FR-RKM-004: analis menyatakan teks hasil OCR sudah sesuai PDF aslinya (tanpa mengubah teks). |

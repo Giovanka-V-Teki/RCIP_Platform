@@ -41,6 +41,12 @@ class Document(Base):
     issuer = Column(String, nullable=False)
     title_id = Column(String, nullable=False)
     status = Column(String, nullable=False, default="DRAFT")
+        # FR-RKM-010: dasar perubahan status (RELATIONSHIP | DATE | MANUAL_OVERRIDE) beserta justifikasinya (migrasi 015)
+    status_basis = Column(String)
+    status_justification = Column(Text)
+    transitional_note = Column(Text)  # wajib untuk SUPERSEDED_WITH_TRANSITION
+    status_changed_by = Column(UUID(as_uuid=True), ForeignKey("platform.app_user.id"))
+    status_changed_at = Column(DateTime(timezone=True))
     # waktu dokumen didaftarkan; dipakai untuk mengurutkan daftar korpus (terbaru di atas)
     created_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
         # metadata katalog (migrasi 008) — semua boleh kosong

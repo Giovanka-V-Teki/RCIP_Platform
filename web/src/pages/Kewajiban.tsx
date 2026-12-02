@@ -36,7 +36,7 @@ export function Kewajiban({ ctx }: { ctx: Ctx }) {
       {f === "Semua" ? "Semua" : <Status s={f} />} <span className="muted small">{(obs || []).filter(o => f === "Semua" || o.state === f).length}</span></button>)}</div>
     {shown.length ? shown.map(o => <section className="panel" key={o.id}>
       <div className="between">
-        <div className="row"><Cite c={o.citation} onOpen={ctx.openCite} />{o.derived_from_ai && o.state === "AI_DRAFT" && <AiBadge />}<Status s={o.state} /></div>
+        <div className="row"><Cite c={o.citation} onOpen={ctx.openCite} />{o.derived_from_ai && o.state === "AI_DRAFT" && <AiBadge />}{!o.derived_from_ai && <span className="badge" title="FR-AOM-004 (d): disusun Pejabat tanpa AI">Disusun manual</span>}<Status s={o.state} /></div>
         <span className="small muted">{o.confidence != null ? `keyakinan ekstraksi ${Math.round(o.confidence * 100)}%` : ""}</span>
       </div>
       {STEPS.some(s => s[0] === o.state) && <div style={{ marginTop: 12 }}><Flow steps={STEPS} now={o.state} /></div>}
