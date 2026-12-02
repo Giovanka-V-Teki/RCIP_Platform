@@ -32,7 +32,7 @@ def _pv(client, h, vid):
 
 def test_duplicate_number_with_prefix_is_blocked_and_names_existing_document(client):
     a = login(client, "analyst")
-    n = str(uuid.uuid4().int % 9000 + 1000)
+    n = str(uuid.uuid4().int % 9_000_000 + 1_000_000)
     _doc(client, a, f"{n}/POJK.05/2021")
     r = client.post(f"{P}/corpus/documents", headers=a, json={"canonical_number": f"POJK {n} / pojk.05/2021", "title_id": "x"})
     assert r.status_code == 409

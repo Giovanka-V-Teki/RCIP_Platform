@@ -546,9 +546,8 @@ def _import_document(db, folder: Path, stats: dict) -> None:
     if "PUBLISHED" in states:
         doc.status = "IN_FORCE"
     elif doc.status == "IN_FORCE":
-        doc.status = "DRAFT"
-
-
+        # pernah terbit lalu seluruh versinya ditarik → UNKNOWN (sama dengan penarikan di laptop asal)
+        doc.status = "UNKNOWN" if "WITHDRAWN" in states else "DRAFT"
 
 
 def import_all() -> dict:

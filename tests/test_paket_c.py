@@ -10,7 +10,7 @@ from tests.conftest import ORIGIN, RETRIEVED, P, approve_applicability, login, u
 
 
 def _doc(client, h):
-    number = f"{uuid.uuid4().int % 9000 + 1000}/POJK.03/2026"
+    number = f"{uuid.uuid4().int % 9_000_000 + 1_000_000}/POJK.03/2026"
     r = client.post(f"{P}/corpus/documents", headers=h, json={"canonical_number": number, "title_id": f"Uji {number}"})
     assert r.status_code == 200, r.text
     return r.json()["data"]["id"]

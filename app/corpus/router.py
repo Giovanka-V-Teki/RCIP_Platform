@@ -748,7 +748,14 @@ def decide_withdrawal(wid: str, body: WithdrawalDecision, db: Session = Depends(
         w.impact = _flag_downstream_of_withdrawn(db, dv, user.id)
         if not db.scalar(select(DocumentVersion.id).where(DocumentVersion.document_id == doc.id,
                                                           DocumentVersion.state == VersionState.PUBLISHED.value).limit(1)):
-            doc.status = "DRAFT"  # tidak ada lagi versi terbit di korpus
+            # FRD §5.4: DRAFT berarti belum pernah terbit. Dokumen yang pernah terbit lalu seluruh versi
+            # terbitnya ditarik → UNKNOWN (RKR-19, BR-RKM-010-2: tidak dapat disitasi dalam laporan yang diterbitkan)
+            before_status = doc.status
+            doc.status = "UNKNOWN"
+            doc.status_basis, doc.status_justification, doc.transitional_note = None, None, None
+            doc.status_changed_by, doc.status_changed_at = user.id, datetime.now(timezone.utc)
+            audit(db, user.id, "DOCUMENT_STATUS_CHANGED", "document", doc.id, before={"status": before_status},
+                  after={"status": "UNKNOWN", "reason": "Seluruh versi terbit telah ditarik"})
         audit(db, user.id, "VERSION_WITHDRAWN", "document_version", dv.id,
               before={"state": "PUBLISHED"}, after={"state": dv.state, "reason": w.reason,
                                                    "requested_by": str(w.requested_by), "impact": w.impact})

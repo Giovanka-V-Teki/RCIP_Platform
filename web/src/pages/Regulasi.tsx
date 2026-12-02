@@ -210,6 +210,7 @@ function ProvItem({ p, draft, analyst, canExtract, busy, run, extract, onSaved }
         {p.corrected_by_human && !p.low_confidence_text && <span className="badge" style={{ marginLeft: 6 }}>Diperiksa analis</span>}</div>
       {/* tombol aksi: Ekstrak (Officer, versi terbit) · Koreksi & Konfirmasi (Analis, versi draf) */}
       <span className="row">
+                {canExtract && <button className="btn sm" disabled={busy} onClick={() => extract(p.provision_version_id)}>Ekstrak kewajiban</button>}
                 {canExtract && !manual && <button className="btn sm ghost" disabled={busy} onClick={() => setManual(true)}>Susun manual</button>}
         {draft && analyst && !edit && <button className="btn sm ghost" onClick={() => { setText(p.text); setEdit(true); }}>Koreksi teks</button>}
         {draft && analyst && p.low_confidence_text && !edit && <button className="btn sm" disabled={busy} onClick={confirm}>Konfirmasi teks</button>}

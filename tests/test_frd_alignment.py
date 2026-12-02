@@ -92,7 +92,7 @@ def test_withdrawal_rejected_keeps_version_published(client):
 # ---------------------------------------------------------------- FR-RKM-008
 def test_bi_number_formats_normalise_and_anomaly_is_flagged_not_rejected(client):
     a = login(client, "analyst")
-    n = uuid.uuid4().int % 900 + 100
+    n = uuid.uuid4().int % 9_000_000 + 1_000_000
     doc = _doc(client, a, f"No. {n} Tahun 2025", instrument="PADG")
     info = _docinfo(client, a, doc)
     assert info["canonical_number"] == f"NOMOR {n} TAHUN 2025" and info["number_anomaly"] is False
