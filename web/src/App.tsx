@@ -75,6 +75,8 @@ export default function App() {
   const search = (e: FormEvent) => { e.preventDefault(); if (q.trim()) go(`cari/${encodeURIComponent(kind)}/${encodeURIComponent(q.trim())}`); };
 
   return <>
+    {/* bagian kepala menempel saat digulir (styles.css .sitehead): keterangan peran selalu terlihat */}
+    <div className="sitehead">
     <div className="utility"><div className="wrap">
       <span>PT Bank Sinar Nusantara <span className="muted">(profil sintetis)</span></span>
       <span className="hide-sm">{fmtDate(new Date().toISOString())}</span>
@@ -95,6 +97,7 @@ export default function App() {
         })}
       </nav>
     </div></div>
+    </div>
     <div className="searchband"><div className="wrap">
       <form className="searchrow" onSubmit={search} role="search">
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="Cari pasal, kewajiban, atau temuan — mis. laporan insiden TI" aria-label="Kata kunci pencarian" />

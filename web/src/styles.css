@@ -46,7 +46,10 @@ h1, h2, h3, h4 { font-family: var(--serif); font-weight: 600; letter-spacing: -0
 .utility b { color: #fff; font-weight: 600; }
 .utility .spacer { flex: 1; }
 .utility button { background: none; border: 0; color: #fff; text-decoration: underline; padding: 0; font-size: 12.5px; }
-.mainbar { background: var(--paper); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20; }
+/* .sitehead membungkus .utility + .mainbar dan menempel di atas: keterangan peran ("Masuk sebagai … — <peran>")
+   dan menu tetap terlihat saat halaman digulir */
+.sitehead { position: sticky; top: 0; z-index: 20; }
+.mainbar { background: var(--paper); border-bottom: 1px solid var(--line); }
 .mainbar .wrap { display: flex; align-items: center; gap: 28px; min-height: 64px; }
 .wordmark { display: flex; align-items: baseline; gap: 8px; background: none; border: 0; padding: 0; }
 .wordmark strong { font-family: var(--serif); font-size: 26px; color: var(--teal); letter-spacing: -0.02em; }
@@ -196,7 +199,7 @@ table.data tr.selected td { background: var(--teal-soft); }
 .flow span.now { background: var(--teal); color: #fff; font-weight: 700; }
 
 /* panel detail samping */
-.detail { position: sticky; top: 84px; }
+.detail { position: sticky; top: 118px; }  /* tinggi .sitehead (34px + 64px) + 20px jarak */
 .action-card { border: 1px solid var(--line); border-radius: 10px; padding: 14px; background: #fcfcfd; }
 .action-card + .action-card { margin-top: 10px; }
 .evidence { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; margin-top: 8px; font-size: 13.5px; flex-wrap: wrap; }
