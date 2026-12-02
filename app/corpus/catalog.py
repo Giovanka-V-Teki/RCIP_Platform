@@ -75,7 +75,9 @@ def find_same_number(db: Session, raw: str | None, exclude_id=None):
 def extract_year(canonical_number: str | None) -> int | None:
     """Tahun dari akhir nomor ('.../2022', 'NOMOR 10 TAHUN 2026'); None bila tidak ada."""
     m = _YEAR.search(canonical_number or "")
-    return int(m.group(1)) if m else None
+    year = int(m.group(1)) if m else None
+    # hanya tahun yang sah (ck_document_year: 1945–2100); angka lain di akhir nomor bukan tahun
+    return year if year is not None and 1945 <= year <= 2100 else None
 
 
 def _like(term: str) -> str:

@@ -10,7 +10,7 @@ from tests.conftest import ORIGIN, RETRIEVED, P, login
 
 
 def _doc(client, h, number=None):
-    number = number or f"{uuid.uuid4().hex[:4]}/POJK.03/2026"
+    number = number or f"{uuid.uuid4().hex[:8]}/POJK.03/2026"
     r = client.post(f"{P}/corpus/documents", headers=h, json={"canonical_number": number, "title_id": f"Uji {number}"})
     assert r.status_code == 200, r.text
     return r.json()["data"]["id"]
@@ -32,7 +32,7 @@ def _pv(client, h, vid):
 
 def test_duplicate_number_with_prefix_is_blocked_and_names_existing_document(client):
     a = login(client, "analyst")
-    n = str(uuid.uuid4().int % 9000 + 1000)
+    n = str(uuid.uuid4().int % 9_000_000 + 1_000_000)
     _doc(client, a, f"{n}/POJK.05/2021")
     r = client.post(f"{P}/corpus/documents", headers=a, json={"canonical_number": f"POJK {n} / pojk.05/2021", "title_id": "x"})
     assert r.status_code == 409

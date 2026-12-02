@@ -18,7 +18,7 @@ RETRIEVED = "2026-01-15"  # tanggal pengambilan (wajib setelah paket penyesuaian
 def test_manual_trial_document_is_purged_with_audit_trail(client, db, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(sync, "ROOT", tmp_path)
     a = login(client, "analyst")
-    n = uuid.uuid4().int % 900 + 100
+    n = uuid.uuid4().int % 9_000_000 + 1_000_000
     number = f"{n}/POJK.03/2026"
     keep = f"{n + 1}/POJK.03/2026"
     ids = {}
