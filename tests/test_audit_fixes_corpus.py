@@ -6,9 +6,9 @@ from datetime import date, timedelta
 
 from sqlalchemy import text
 
-from app.corpus import services
-from tests.conftest import ORIGIN, P, login
 
+from app.corpus import services
+from tests.conftest import ORIGIN, RETRIEVED, P, login
 
 def _doc(client, h):
     body = {"canonical_number": f"POJK AUDIT/{uuid.uuid4().hex[:6]}/2026", "title_id": "Uji perbaikan audit"}
@@ -19,7 +19,7 @@ def _doc(client, h):
 
 def _upload(client, h, doc, content: str, effective: date):
     r = client.post(f"{P}/corpus/documents/{doc}/versions", headers=h, files={"file": ("u.txt", content.encode())},
-                    data={"effective_date": str(effective), "origin_url": ORIGIN})
+                    data={"effective_date": str(effective), "origin_url": ORIGIN, "retrieved_at": RETRIEVED})
     assert r.status_code == 200, r.text
     return r.json()["data"]["version_id"]
 

@@ -62,12 +62,12 @@ export function Regulasi({ ctx }: { ctx: Ctx }) {
   const shown = (docs || []).filter(d => (!fStatus || d.status === fStatus) && (!fType || d.instrument_type === fType)
     && (!term || [d.canonical_number, d.title_id, d.issuer || ""].some(x => x.toLowerCase().includes(term))));
   const statuses = Array.from(new Set((docs || []).map(d => d.status)));
-
   // [A13] unggah versi: URL asal WAJIB; berkas yang sama persis dengan versi lain ditolak (DUPLICATE_SUSPECTED)
-    const upload = (docId: string, file: File, origin: string, eff: string) => run(async () => {
-    const form = new FormData();
-    form.append("file", file); form.append("origin_url", origin.trim());
-        form.append("effective_date", eff);  // tanggal berlaku diisi analis (bukan tanggal hari ini)
+  const upload = (docId: string, file: File, origin: string, eff: string, got: string) => run(async () => {
+  const form = new FormData();
+  form.append("file", file); form.append("origin_url", origin.trim());
+  form.append("effective_date", eff);  // tanggal berlaku diisi analis (bukan tanggal hari ini)
+  form.append("retrieved_at", got);    // BR-RKM-002-1: tanggal berkas diambil dari sumbernya (wajib)
     try {
       const r = await api(`/corpus/documents/${docId}/versions`, { form }); setSel(r.version_id);
       // [11c] PDF hasil pindaian: beri tahu halaman mana yang dibaca lewat OCR
@@ -96,7 +96,8 @@ export function Regulasi({ ctx }: { ctx: Ctx }) {
             {/* [A14] provenans: sumber, URL asal, berkas asli → semua peran dapat membuka PDF aslinya untuk dibandingkan */}
             <div className="prov-meta">{selDoc?.source?.name && <>Sumber: {selDoc.source.name} · </>}
               {isWebUrl(selVer.origin_url) ? <>URL asal: <a href={selVer.origin_url!} target="_blank" rel="noreferrer">{selVer.origin_url}</a></> : "URL asal belum tercatat"}
-              {selVer.file_name && <> · {selVer.file_name} ({fmtSize(selVer.size_bytes)})</>}</div></div>
+              {selVer.file_name && <> · {selVer.file_name} ({fmtSize(selVer.size_bytes)})</>}
+              {selVer.retrieved_at && <> · diambil {fmtDate(selVer.retrieved_at)}</>}</div></div>
             <span className="row">{selVer.has_file && <button className="btn sm" onClick={() => openFile(`/corpus/versions/${selVer.id}/file`).catch(e => ctx.notify("error", e.message))}>Lihat berkas asli</button>}
               <Status s={selVer.state} /></span></header>
                         {/* tanggal berlaku versi DRAF boleh diperbaiki; versi terbit imutabel (tarik lalu unggah ulang) */}
@@ -164,9 +165,12 @@ export function Regulasi({ ctx }: { ctx: Ctx }) {
               {analyst && v.state !== "PUBLISHED" && v.state !== "WITHDRAWN" && <button className="btn sm" disabled={busy} onClick={() => run(() => api(`/corpus/versions/${v.id}/publish`, { method: "POST" }), `Versi ${v.version_number}dipublikasikan dan dibekukan.${v.version_number > 1 ? " Perbandingan dengan versi sebelumnya dibuat otomatis di Perubahan regulasi." : ""}`)}>Publikasikan </button>}
             </span>)}</div>
             {/* Tombol Hapus/Tarik versi & Hapus dokumen (khusus Analis); kosongkan pilihan bila versi yang dibuka ikut terhapus */}
+            {d.number_anomaly && <div className="small" style={{ marginTop: 4 }}><span className="badge amber" title="FR-RKM-008: nomor tetap diterima, tetapi formatnya tidak sesuai pola jenis instrumen">Format nomor tidak lazim</span></div>}
+            {/* FRD PUBLISHED → WITHDRAWN: permintaan tarik versi dari Analis diputuskan Manajer Kepatuhan */}
+            {d.versions.filter(v => v.withdrawal).map(v => <WithdrawalBox key={v.id} v={v} role={ctx.me.role} me={ctx.me.user_id} busy={busy} run={run} />)}
             {analyst && <CorpusActions role={ctx.me.role} doc={d} busy={busy} run={run} onRemoved={id => { if (d.versions.some(v => v.id === sel) && (id === d.id || id === sel)) setSel(""); }} />}
             {/* [A13] formulir unggah: URL asal wajib diisi sebelum berkas dikirim */}
-            {analyst && <UploadForm busy={busy} onUpload={(f, url, eff) => upload(d.id, f, url, eff)} />}
+            {analyst && <UploadForm busy={busy} onUpload={(f, url, eff, got) => upload(d.id, f, url, eff, got)} />}
           </li>)}</ul> : <Empty>{docs?.length ? "Tidak ada dokumen yang cocok dengan filter." : "Belum ada dokumen."}</Empty>}
         </section>
         {/* [A15] ubah judul/nomor/jenis/penerbit dokumen terpilih (matriks: Perubahan status dokumen U = Analis) */}
@@ -221,15 +225,18 @@ function ProvItem({ p, draft, analyst, canExtract, busy, run, extract, onSaved }
 }
 
 /** [A13] KOMPONEN BARU. Unggah versi: isi URL asal (wajib) → pilih berkas → klik Unggah. */
-function UploadForm({ busy, onUpload }: { busy: boolean; onUpload: (f: File, url: string, eff: string) => Promise<boolean> }) {
+function UploadForm({ busy, onUpload }: { busy: boolean; onUpload: (f: File, url: string, eff: string, got: string) => Promise<boolean> }) {
+  const today = new Date().toISOString().slice(0, 10);
   const [url, setUrl] = useState(""), [file, setFile] = useState<File | null>(null), [k, setK] = useState(0), [eff, setEff] = useState("");
-  const okUrl = /^https?:\/\/\S+\.\S+/.test(url.trim());  // pemeriksaan ringan; server tetap memeriksa
+  const [got, setGot] = useState(today);  // tanggal pengambilan: bawaan hari ini, boleh diubah ke tanggal unduh sebenarnya
+const okUrl = /^https?:\/\/\S+\.\S+/.test(url.trim());  // pemeriksaan ringan; server tetap memeriksa
   return <div className="form" style={{ marginTop: 10 }}>
     <label className="field">URL asal dokumen (wajib)<input value={url} onChange={e => setUrl(e.target.value)} placeholder="https://www.ojk.go.id/id/regulasi/..." /></label>
         <label className="field">Tanggal berlaku versi ini (wajib)<input type="date" value={eff} onChange={e => setEff(e.target.value)} /></label>
+        <label className="field">Tanggal pengambilan berkas (wajib)<input type="date" value={got} max={today} onChange={e => setGot(e.target.value)} /></label>       
     <label className="field">Berkas versi baru (.pdf/.txt)<input key={k} type="file" accept=".pdf,.txt" onChange={e => setFile(e.target.files?.[0] || null)} /></label>
-           <div><button className="btn sm primary" disabled={busy || !file || !okUrl || !eff} onClick={async () => {
-      if (file && await onUpload(file, url, eff)) { setFile(null); setUrl(""); setEff(""); setK(x => x + 1); }  // k berubah → input berkas dikosongkan
+           <div><button className="btn sm primary" disabled={busy || !file || !okUrl || !eff || !got} onClick={async () => {
+      if (file && await onUpload(file, url, eff, got)) { setFile(null); setUrl(""); setEff(""); setGot(today); setK(x => x + 1); }
     }}>Unggah versi</button>{url && !okUrl && <span className="small" style={{ color: "var(--red)", marginLeft: 8 }}>URL harus diawali http:// atau https://</span>}</div>
   </div>;
 }
@@ -305,27 +312,42 @@ function CorpusActions({ doc, busy, run, onRemoved, role }: { doc: Doc; busy: bo
   const go = async () => {
     if (!pending) return;
     const ok = pending.kind === "version" ? await run(() => api(`/corpus/versions/${pending.id}`, { method: "DELETE" }), `${pending.label} dihapus.`)
-      : pending.kind === "withdraw" ? await run(() => api(`/corpus/versions/${pending.id}/withdraw`, { body: { reason } }), `${pending.label} ditarik dari korpus.`)
+      : pending.kind === "withdraw" ? await run(() => api(`/corpus/versions/${pending.id}/withdraw`, { body: { reason } }), `Penarikan ${pending.label} diajukan ke Manajer Kepatuhan.`)
       : await run(() => api(`/corpus/documents/${pending.id}`, { method: "DELETE" }), `Dokumen ${doc.canonical_number} dihapus.`);
     if (ok) { onRemoved(pending.id); setPending(null); setReason(""); }
   };
   return <div style={{ marginTop: 8 }}>
     {/* Tahap 1: tombol aksi. Versi terbit → "Tarik", versi draf → "Hapus" */}
     {!pending && <div className="row" style={{ gap: 4 }}>
-      {doc.versions.map(v => v.state === "WITHDRAWN" ? null : v.state === "PUBLISHED"
-        ? !canDo(role, "doc_status", "U") ? null : <button key={v.id} className="btn sm ghost" disabled={busy} onClick={() => setPending({ kind: "withdraw", id: v.id, label: `Versi ${v.version_number}` })}>Tarik v{v.version_number}</button>
+      {doc.versions.map(v => v.state === "WITHDRAWN" || v.withdrawal ? null : v.state === "PUBLISHED"
+        ? !canDo(role, "doc_status", "U") ? null : <button key={v.id} className="btn sm ghost" disabled={busy} onClick={() => setPending({ kind: "withdraw", id: v.id, label: `Versi ${v.version_number}` })}>Ajukan tarik v{v.version_number} </button>
         : <button key={v.id} className="btn sm ghost danger-text" disabled={busy} onClick={() => setPending({ kind: "version", id: v.id, label: `Versi ${v.version_number}` })}>Hapus v{v.version_number}</button>)}
       {!everPublished && canDo(role, "source_registry", "D") && <button className="btn sm ghost danger-text" disabled={busy} onClick={() => setPending({ kind: "document", id: doc.id, label: doc.canonical_number })}>Hapus dokumen</button>}
     </div>}
     {/* Tahap 2: kotak konfirmasi agar tidak terhapus karena salah klik */}
     {pending && <div className="decision" style={{ marginTop: 6 }}>
       <p className="small" style={{ marginTop: 0 }}>{pending.kind === "withdraw"
-        ? <>Tarik <b>{pending.label}</b>? Versi tidak lagi dipakai pencarian, copilot, dan ekstraksi, tetapi teks & jejak auditnya tetap tersimpan.</>
-        : <>Hapus <b>{pending.label}</b> secara permanen? Tindakan ini tidak dapat dibatalkan dan tercatat di jejak audit.</>}</p>
+        ? <>Ajukan penarikan <b>{pending.label}</b> ke Manajer Kepatuhan? Setelah disetujui, versi tidak lagi dipakai pencarian, copilot, dan ekstraksi; teks & jejak auditnya tetap tersimpan, dan kewajiban/keputusan yang menyitasinya ditandai untuk ditinjau.</>        : <>Hapus <b>{pending.label}</b> secara permanen? Tindakan ini tidak dapat dibatalkan dan tercatat di jejak audit.</>}</p>
       {pending.kind === "withdraw" && <input value={reason} onChange={e => setReason(e.target.value)} placeholder="Alasan penarikan (wajib)" style={{ width: "100%", marginBottom: 6 }} />}
-      <div className="row"><button className="btn sm danger" disabled={busy || (pending.kind === "withdraw" && !reason.trim())} onClick={go}>{pending.kind === "withdraw" ? "Ya, tarik" : "Ya, hapus"}</button>
+      <div className="row"><button className="btn sm danger" disabled={busy || (pending.kind === "withdraw" && !reason.trim())} onClick={go}>{pending.kind === "withdraw" ? "Ya, ajukan" : "Ya, hapus"}</button>
         <button className="btn sm ghost" onClick={() => { setPending(null); setReason(""); }}>Batal</button></div>
     </div>}
+  </div>;
+}
+
+/** Permintaan tarik versi: semua peran melihat statusnya; Manajer Kepatuhan (bukan pengaju) menyetujui/menolak. */
+function WithdrawalBox({ v, role, me, busy, run }: { v: Doc["versions"][number]; role: string; me: string; busy: boolean; run: Run }) {
+  const [why, setWhy] = useState("");
+  const w = v.withdrawal!;
+  const decide = (outcome: string) => run(() => api(`/corpus/withdrawals/${w.id}/decision`, { body: { outcome, reason: why } }),
+    outcome === "APPROVED" ? `Versi ${v.version_number} ditarik; kewajiban/keputusan yang menyitasinya ditandai untuk ditinjau.` : "Penarikan ditolak; versi tetap terbit.");
+  return <div className="decision" style={{ marginTop: 6 }}>
+    <p className="small" style={{ margin: 0 }}><span className="badge amber">Penarikan v{v.version_number} menunggu Manajer</span> Alasan: {w.reason}{w.requested_by ? ` · diajukan ${w.requested_by}` : ""}</p>
+    {canDo(role, "doc_status", "A") && (w.requested_by_id === me
+      ? <p className="small muted" style={{ marginBottom: 0 }}>Anda pengaju penarikan ini sehingga tidak dapat memutuskannya.</p>
+      : <div className="row" style={{ marginTop: 6 }}><input className="grow" value={why} onChange={e => setWhy(e.target.value)} placeholder="Alasan (wajib bila ditolak)" />
+        <button className="btn sm primary" disabled={busy} onClick={() => decide("APPROVED")}>Setujui penarikan</button>
+        <button className="btn sm danger" disabled={busy || !why.trim()} onClick={() => decide("REJECTED")}>Tolak</button></div>)}
   </div>;
 }
 
@@ -382,7 +404,7 @@ export function Perubahan({ ctx, initial }: { ctx: Ctx; initial?: string }) {
         <section className="panel"><h2>Hasil perbandingan</h2>
           {sets?.length ? <ul className="list">{sets.map(s => <li key={s.id}><button className="rowlink" onClick={() => setSel(s.id)}>
             <div className="title">{s.document} · v{s.base_version} → v{s.new_version}</div>
-            <div className="sub">{s.total} perubahan · {Object.entries(s.states).map(([k, v]) => `${v} ${k.toLowerCase().replace("_", " ")}`).join(", ")}</div>
+            <div className="sub">{s.status === "CROSS_DOCUMENT" ? `Lintas dokumen → ${s.amended_document}` : s.status === "NO_CHANGE" ? "Tanpa perubahan (NO_CHANGE)" : `${s.total} perubahan`}{s.status !== "CROSS_DOCUMENT" && ` · ${s.unchanged} pasal tidak berubah`} · {Object.entries(s.states).map(([k, v]) => `${v} ${k.toLowerCase().replace("_", " ")}`).join(", ")}</div>
           </button></li>)}</ul> : <Empty>Belum ada.</Empty>}
         </section>
       </aside>
@@ -398,9 +420,11 @@ function ChangeSetView({ id, ctx, onChange }: { id: string; ctx: Ctx; onChange: 
   const legal = ctx.me.role === "LEGAL_REVIEWER";
   const shown = legal && !all ? cs.changes.filter((c: any) => c.review_state === "ESCALATED") : cs.changes;
   return <>
-    <p className="small muted" style={{ margin: "0 0 10px" }}><b>{cs.document}</b> · v{cs.base_version} → v{cs.new_version} · {cs.title}</p>
+    <p className="small muted" style={{ margin: "0 0 10px" }}><b>{cs.document}</b> · v{cs.base_version} → v{cs.new_version} · {cs.title}<br />
+      {cs.status === "CROSS_DOCUMENT" ? <>Lintas dokumen (pemicu: relasi AMENDS) · dokumen yang diubah: {cs.amended_document}</>
+        : <>Cakupan: {cs.provisions_total} pasal diperhitungkan — {cs.changes.length} berubah/ditambah/dihapus, {cs.unchanged} tidak berubah</>}</p>
     {legal && <label className="small" style={{ display: "block", marginBottom: 10 }}><input type="checkbox" checked={all} onChange={e => setAll(e.target.checked)} /> Tampilkan semua perubahan (bawaan: hanya yang menunggu posisi hukum)</label>}
-    {shown.length ? shown.map((c: any) => <ChangeItem key={c.id} c={c} ctx={ctx} onDone={() => { reload(); onChange(); }} />) : <Empty>{legal ? "Tidak ada eskalasi yang menunggu posisi hukum." : "Tidak ada perubahan."}</Empty>}
+    {shown.length ? shown.map((c: any) => <ChangeItem key={c.id} c={c} ctx={ctx} onDone={() => { reload(); onChange(); }} />) : <Empty>{legal ? "Tidak ada eskalasi yang menunggu posisi hukum." : cs.status === "CROSS_DOCUMENT" ? `Perubahan lintas dokumen: ${cs.document} mengubah ${cs.amended_document} (v${cs.amended_version}) melalui relasi AMENDS yang telah dikonfirmasi. Tinjau pasal pengubah pada relasi tersebut.` : cs.status === "NO_CHANGE" ? `Tidak ada perubahan (NO_CHANGE): seluruh ${cs.provisions_total} pasal identik. Perbandingan ini tetap tercatat dan langsung ditutup.` : "Tidak ada perubahan."}</Empty>}
   </>;
 }
 
@@ -464,23 +488,46 @@ function ChangeItem({ c, ctx, onDone }: { c: any; ctx: Ctx; onDone: () => void }
   </section>;
 }
 
+// FR-RKM-009 krit. 2: relasi dibaca dari sisi dokumen target sebagai relasi invers
+const INVERSE_LABEL: Record<string, string> = { AMENDED_BY: "diubah oleh", REVOKED_BY: "dicabut oleh",
+  PARTIALLY_REVOKED_BY: "dicabut sebagian oleh", SUPERSEDED_BY: "digantikan oleh", REFERRED_TO_BY: "dirujuk oleh", IMPLEMENTED_BY: "dilaksanakan oleh" };
+
+/** FR-RKM-009 krit. 4: PARTIALLY_REVOKES wajib menyebut pasal dokumen TARGET yang dicabut. */
+function AffectedPicker({ target, value, onChange }: { target?: Doc; value: string[]; onChange: (v: string[]) => void }) {
+  const [provs, setProvs] = useState<Prov[]>([]);
+  useEffect(() => { const v = published(target).pop(); if (v) api<Prov[]>(`/corpus/versions/${v.id}/provisions`).then(setProvs).catch(() => setProvs([])); else setProvs([]); }, [target?.id]);
+  if (!target) return null;
+  const toggle = (id: string) => onChange(value.includes(id) ? value.filter(x => x !== id) : [...value, id]);
+  return <fieldset style={{ border: "1px solid var(--line)", borderRadius: 8, padding: 8 }}>
+    <legend className="small"><b>Pasal {target.canonical_number} yang dicabut</b> (wajib untuk pencabutan sebagian)</legend>
+    {provs.length ? <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>{provs.map(p => <label key={p.provision_version_id} className="row small" style={{ gap: 4 }}>
+      <input type="checkbox" checked={value.includes(p.provision_version_id)} onChange={() => toggle(p.provision_version_id)} />{p.number_label}</label>)}</div>
+      : <p className="small muted" style={{ margin: 0 }}>Dokumen target belum punya versi terbit.</p>}
+  </fieldset>;
+}
+
 // Status relasi (arahan mentor): Analis ajukan → (Peninjau Hukum boleh minta revisi) → Manajer setujui/tolak
 const REL_STATE: Record<string, [string, string]> = {
   PROPOSED: ["Menunggu persetujuan Manajer", "amber"], REVISION_REQUESTED: ["Analis sedang melakukan revisi", "amber"],
   CONFIRMED: ["Disetujui", "green"], REJECTED: ["Ditolak", "red"],
 };
 
-export function RelasiItem({ r, provs, ctx, onDone }: { r: any; provs: Prov[]; ctx: Ctx; onDone: () => void }) {
-  const { run, busy } = useAction(ctx.notify, onDone);
+export function RelasiItem({ r, provs, ctx, onDone, docs }: { r: any; provs: Prov[]; ctx: Ctx; onDone: () => void; docs?: Doc[] }) {
+const { run, busy } = useAction(ctx.notify, onDone);
   const [text, setText] = useState("");                                         // catatan hukum / alasan tolak
   const [rev, setRev] = useState({ relation_type: r.relation_type, citing: r.citing_provision_version_id || "" });
+  const [affected, setAffected] = useState<string[]>(r.affected_provision_version_ids || []);
+  const incoming = r.direction === "INCOMING";  // dilihat dari dokumen target → tampil sebagai relasi invers
   const role = ctx.me.role;
   const legal = role === "LEGAL_REVIEWER", analyst = role === "REGULATORY_ANALYST";
   const manager = role === "COMPLIANCE_MANAGER" && r.proposed_by_id !== ctx.me.user_id;  // pengusul tidak boleh menyetujui
   const [label, tone] = REL_STATE[r.state] || [r.state, ""];
   const url = `/corpus/relationships/${r.id}`;
   return <li>
-    <div className="between"><span className="small">{r.source} <b>{r.relation_type}</b> {r.target}
+    <div className="between"><span className="small">{incoming
+        ? <>{r.target} <b>{INVERSE_LABEL[r.inverse_type] || r.inverse_type}</b> {r.source}</>
+        : <>{r.source} <b>{r.relation_type}</b> {r.target}</>}
+      {!!r.affected_provision_version_ids?.length && <span className="muted"> · {r.affected_provision_version_ids.length} pasal terdampak</span>}
       {r.proposed_by && <span className="muted"> · diusulkan {r.proposed_by}</span>}</span>
       <span className={`badge ${tone}`} title={r.state}>{label}</span></div>
     {r.legal_note && <p className="small" style={{ margin: "4px 0" }}>Catatan hukum ({r.legal_reviewer}): {r.legal_note}</p>}
@@ -493,11 +540,12 @@ export function RelasiItem({ r, provs, ctx, onDone }: { r: any; provs: Prov[]; c
         <button className="btn sm" disabled={busy || !text.trim()} onClick={() => run(() => api(`${url}/request-revision`, { body: { note: text } }), "Revisi diminta; menunggu Analis.")}>Minta revisi</button>
       </div></div>}
 
-    {analyst && r.state === "REVISION_REQUESTED" && <div className="form" style={{ marginTop: 6 }}>
+    {analyst && r.state === "REVISION_REQUESTED" && incoming && <p className="small muted" style={{ margin: "4px 0" }}>Revisi dilakukan dari halaman dokumen sumber ({r.source}).</p>}
+    {analyst && r.state === "REVISION_REQUESTED" && !incoming && <div className="form" style={{ marginTop: 6 }}>
       <div className="form-2"><label className="field">Jenis relasi<select value={rev.relation_type} onChange={e => setRev({ ...rev, relation_type: e.target.value })}>{RELATION_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
         <label className="field">Pasal penetap<select value={rev.citing} onChange={e => setRev({ ...rev, citing: e.target.value })}><option value="">Pilih pasal</option>{provs.map(p => <option key={p.provision_version_id} value={p.provision_version_id}>{p.number_label}</option>)}</select></label></div>
-      <div><button className="btn sm primary" disabled={busy || !rev.citing} onClick={() => run(() => api(`${url}/resubmit`, { body: { relation_type: rev.relation_type, citing_provision_version_id: rev.citing } }), "Relasi diajukan ulang ke Manajer.")}>Ajukan ulang</button></div></div>}
-
+      {rev.relation_type === "PARTIALLY_REVOKES" && <AffectedPicker target={docs?.find(d => d.id === r.target_document_id)} value={affected} onChange={setAffected} />}
+      <div><button className="btn sm primary" disabled={busy || !rev.citing || (rev.relation_type === "PARTIALLY_REVOKES" && !affected.length)} onClick={() => run(() => api(`${url}/resubmit`, { body: { relation_type: rev.relation_type, citing_provision_version_id: rev.citing, ...(rev.relation_type === "PARTIALLY_REVOKES" ? { affected_provision_version_ids: affected } : {}) } }), "Relasi diajukan ulang ke Manajer.")}>Ajukan ulang</button></div></div>}
     {role === "COMPLIANCE_MANAGER" && r.state === "REVISION_REQUESTED" && <p className="small muted" style={{ margin: "4px 0" }}>Analis sedang melakukan revisi. Persetujuan dapat diberikan setelah relasi diajukan ulang.</p>}
     {manager && r.state === "PROPOSED" && <div className="form" style={{ marginTop: 6 }}>
       <label className="field">Alasan (wajib bila menolak)<input value={text} onChange={e => setText(e.target.value)} /></label>
@@ -512,20 +560,23 @@ export function RelasiItem({ r, provs, ctx, onDone }: { r: any; provs: Prov[]; c
 function RelasiPanel({ doc, docs, ctx, onChange }: { doc: Doc; docs: Doc[]; ctx: Ctx; onChange: () => void }) {
   const [rels, reload] = useLoad<any[]>(() => api(`/corpus/relationships?document_id=${doc.id}`), [doc.id], ctx.notify);
   const [rf, setRf] = useState({ target_document_id: "", relation_type: "AMENDS", citing: "" });
+  const [affected, setAffected] = useState<string[]>([]);
   const [provs, setProvs] = useState<Prov[]>([]);
   useEffect(() => { const v = published(doc).pop(); if (v) api<Prov[]>(`/corpus/versions/${v.id}/provisions`).then(setProvs).catch(() => setProvs([])); }, [doc.id]);
   const { run, busy } = useAction(ctx.notify, () => { reload(); onChange(); });
+  const partial = rf.relation_type === "PARTIALLY_REVOKES";
   const role = ctx.me.role;
   const proposer = role === "REGULATORY_ANALYST";
   return <section className="panel"><h2>Relasi dokumen</h2>
     {proposer && <p className="muted small" style={{ marginTop: 2 }}>Catat bila <b>{doc.canonical_number}</b> mengubah atau mencabut dokumen lain.</p>}
-    {rels?.length ? <ul className="list">{rels.map(r => <RelasiItem key={r.id} r={r} provs={provs} ctx={ctx} onDone={() => { reload(); onChange(); }} />)}</ul>
+    {rels?.length ? <ul className="list">{rels.map(r => <RelasiItem key={r.id} r={r} provs={provs} docs={docs} ctx={ctx} onDone={() => { reload(); onChange(); }} />)}</ul>
       : <p className="small muted">Belum ada relasi.</p>}
     {proposer && <div className="form" style={{ marginTop: 8 }}>
       <label className="field">Dokumen ini…<select value={rf.relation_type} onChange={e => setRf({ ...rf, relation_type: e.target.value })}>{RELATION_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
       <label className="field">Dokumen target<select value={rf.target_document_id} onChange={e => setRf({ ...rf, target_document_id: e.target.value })}><option value="">Pilih</option>{docs.filter(d => d.id !== doc.id).map(d => <option key={d.id} value={d.id}>{d.canonical_number}</option>)}</select></label>
       <label className="field">Pasal penetap<select value={rf.citing} onChange={e => setRf({ ...rf, citing: e.target.value })}><option value="">Pilih pasal</option>{provs.map(p => <option key={p.provision_version_id} value={p.provision_version_id}>{p.number_label}</option>)}</select></label>
-      <div><button className="btn primary" disabled={busy || !rf.target_document_id || !rf.citing} onClick={() => run(async () => { await api("/corpus/relationships", { body: { source_document_id: doc.id, target_document_id: rf.target_document_id, relation_type: rf.relation_type, citing_provision_version_id: rf.citing } }); setRf({ target_document_id: "", relation_type: "AMENDS", citing: "" }); }, "Relasi diusulkan; menunggu konfirmasi.")}>Usulkan relasi</button></div>
+      {partial && <AffectedPicker target={docs.find(d => d.id === rf.target_document_id)} value={affected} onChange={setAffected} />}
+      <div><button className="btn primary" disabled={busy || !rf.target_document_id || !rf.citing || (partial && !affected.length)} onClick={() => run(async () => { await api("/corpus/relationships", { body: { source_document_id: doc.id, target_document_id: rf.target_document_id, relation_type: rf.relation_type, citing_provision_version_id: rf.citing, affected_provision_version_ids: partial ? affected : [] } }); setRf({ target_document_id: "", relation_type: "AMENDS", citing: "" }); setAffected([]); }, "Relasi diusulkan; menunggu konfirmasi.")}>Usulkan relasi</button></div>
       <p className="small muted" style={{ margin: 0 }}>Relasi disetujui atau ditolak oleh Manajer Kepatuhan; status dokumen berubah otomatis setelah disetujui.</p>   
   </div>}
   </section>;
@@ -538,8 +589,11 @@ function DocGovernance({ doc, docs, ctx, onChange }: { doc: Doc; docs: Doc[]; ct
   const [rels, reloadR] = useLoad<any[]>(() => canRel ? api(`/corpus/relationships?document_id=${doc.id}`) : Promise.resolve([]), [doc.id], ctx.notify);
   const [rf, setRf] = useState({ target_document_id: "", relation_type: "AMENDS", citing: "" });
   const [provs, setProvs] = useState<Prov[]>([]);
-  useEffect(() => { const v = doc.versions[doc.versions.length - 1]; if (v) api<Prov[]>(`/corpus/versions/${v.id}/provisions`).then(setProvs).catch(() => setProvs([])); }, [doc.id]);
+  const [affected, setAffected] = useState<string[]>([]);
+  // pasal penetap diambil dari versi TERBIT terakhir dokumen sumber (sitasi wajib dari versi terbit)
+  useEffect(() => { const v = published(doc).pop(); if (v) api<Prov[]>(`/corpus/versions/${v.id}/provisions`).then(setProvs).catch(() => setProvs([])); else setProvs([]); }, [doc.id]);
   const { run, busy } = useAction(ctx.notify, () => { reloadL(); reloadR(); onChange(); });
+  const partial = rf.relation_type === "PARTIALLY_REVOKES";
   const analyst = canDo(ctx.me.role, "taxonomy", "U");  const canAddRel = canDo(ctx.me.role, "relationship", "C");
   if (!canLab && !canRel) return null;  // peran tanpa hak baca label maupun relasi tidak melihat panel ini sama sekali
   return <section className="panel"><h2>Klasifikasi & silsilah</h2>
@@ -552,11 +606,12 @@ function DocGovernance({ doc, docs, ctx, onChange }: { doc: Doc; docs: Doc[]; ct
     </>}
     {canRel && <>
     <h3 style={{ fontSize: 16, marginTop: 14 }}>Relasi dokumen</h3>
-    {rels?.length ? <ul className="list">{rels.map(r => <RelasiItem key={r.id} r={r} provs={provs} ctx={ctx} onDone={() => { reloadR(); onChange(); }} />)}</ul> : <p className="small muted">Belum ada relasi.</p>}   {canAddRel && <div className="form" style={{ marginTop: 8 }}>
+    {rels?.length ? <ul className="list">{rels.map(r => <RelasiItem key={r.id} r={r} provs={provs} docs={docs} ctx={ctx} onDone={() => { reloadR(); onChange(); }} />)}</ul> : <p className="small muted">Belum ada relasi.</p>}   {canAddRel && <div className="form" style={{ marginTop: 8 }}>
       <div className="form-2"><label className="field">Dokumen ini…<select value={rf.relation_type} onChange={e => setRf({ ...rf, relation_type: e.target.value })}>{RELATION_TYPES.map(([x, l]) => <option key={x} value={x}>{l}</option>)}</select></label>
         <label className="field">Dokumen target<select value={rf.target_document_id} onChange={e => setRf({ ...rf, target_document_id: e.target.value })}><option value="">Pilih</option>{docs.filter(d => d.id !== doc.id).map(d => <option key={d.id} value={d.id}>{d.canonical_number}</option>)}</select></label></div>
       <label className="field">Pasal penetap (wajib untuk konfirmasi)<select value={rf.citing} onChange={e => setRf({ ...rf, citing: e.target.value })}><option value="">Pilih pasal</option>{provs.map(p => <option key={p.provision_version_id} value={p.provision_version_id}>{p.number_label}</option>)}</select></label>
-      <div><button className="btn" disabled={busy || !rf.target_document_id} onClick={() => run(() => api("/corpus/relationships", { body: { source_document_id: doc.id, target_document_id: rf.target_document_id, relation_type: rf.relation_type, citing_provision_version_id: rf.citing || null } }), "Relasi diusulkan.")}>Usulkan relasi</button></div>
+      {partial && <AffectedPicker target={docs.find(d => d.id === rf.target_document_id)} value={affected} onChange={setAffected} />}
+      <div><button className="btn" disabled={busy || !rf.target_document_id || (partial && !affected.length)} onClick={() => run(async () => { await api("/corpus/relationships", { body: { source_document_id: doc.id, target_document_id: rf.target_document_id, relation_type: rf.relation_type, citing_provision_version_id: rf.citing || null, affected_provision_version_ids: partial ? affected : [] } }); setAffected([]); }, "Relasi diusulkan.")}>Usulkan relasi</button></div>
     </div>}
     </>}
   </section>};

@@ -8,7 +8,7 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
-from tests.conftest import ORIGIN, P, login
+from tests.conftest import ORIGIN, RETRIEVED, P, login
 
 
 def _source(client, submit=True, **kw):
@@ -28,7 +28,7 @@ def _doc(client, h, **kw):
 
 
 def _upload(client, h, doc, content: bytes, origin=ORIGIN, name="u.txt"):
-    data = {"effective_date": str(date.today())}
+    data = {"effective_date": str(date.today()), "retrieved_at": RETRIEVED}
     if origin is not None:
         data["origin_url"] = origin
     return client.post(f"{P}/corpus/documents/{doc}/versions", headers=h, files={"file": (name, content)}, data=data)
@@ -153,10 +153,10 @@ def test_fill_origin_url_for_legacy_version(client, db):
     db.execute(text("UPDATE corpus.document_version SET origin_url='seed://synthetic' WHERE id=:i"), {"i": vid})
     db.commit()
     url = f"{P}/corpus/versions/{vid}/origin-url"
-    assert client.patch(url, headers=o, json={"origin_url": ORIGIN}).status_code == 403   # bukan Analis
+    assert client.patch(url, headers=o, json={"origin_url": ORIGIN, "retrieved_at": RETRIEVED}).status_code == 403   # bukan Analis
     bad = client.patch(url, headers=a, json={"origin_url": "ftp://x.go.id/a"})
     assert bad.status_code == 422 and bad.json()["error_code"] == "INVALID_URL"
-    ok = client.patch(url, headers=a, json={"origin_url": ORIGIN})
+    ok = client.patch(url, headers=a, json={"origin_url": ORIGIN, "retrieved_at": RETRIEVED})
     assert ok.status_code == 200 and ok.json()["data"]["origin_url"] == ORIGIN
     # sudah terisi → terkunci
     again = client.patch(url, headers=a, json={"origin_url": "https://www.ojk.go.id/lain"})

@@ -98,7 +98,9 @@ _Dibangkitkan otomatis (`python -m app.api_docs`) dari kode. Spesifikasi lengkap
 | GET | `/api/v1/corpus/versions/{version_id}/file` | Berkas asli (PDF/TXT) sebuah versi, untuk dibandingkan dengan teks pasal (mis. memeriksa hasil OCR). |
 | GET | `/api/v1/corpus/versions/{version_id}/provisions` | List Provisions |
 | POST | `/api/v1/corpus/versions/{version_id}/publish` | Publish |
-| POST | `/api/v1/corpus/versions/{version_id}/withdraw` | Versi terbit ditarik (WITHDRAWN), bukan dihapus: tidak lagi dipakai pencarian/copilot/ekstraksi, |
+| POST | `/api/v1/corpus/versions/{version_id}/withdraw` | Analis mengajukan penarikan versi terbit (alasan wajib); berlaku setelah disetujui Manajer |
+| GET | `/api/v1/corpus/withdrawals` | Daftar permintaan tarik versi (`?state=PENDING` untuk antrian Manajer) |
+| POST | `/api/v1/corpus/withdrawals/{wid}/decision` | Manajer menyetujui/menolak penarikan; disetujui → WITHDRAWN dan kewajiban/keputusan yang menyitasi ditandai REVIEW_REQUIRED |
 
 ## corpus-review
 
