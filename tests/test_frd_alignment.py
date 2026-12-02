@@ -11,7 +11,7 @@ from tests.conftest import ORIGIN, RETRIEVED, P, approve_applicability, login, u
 
 
 def _doc(client, h, number=None, instrument=None):
-    number = number or f"{uuid.uuid4().int % 900 + 100}/POJK.03/2026"
+    number = number or f"{uuid.uuid4().int % 9_000_000 + 1_000_000}/POJK.03/2026"  # rentang lebar: database tes tidak dikosongkan antar-jalan
     body = {"canonical_number": number, "title_id": f"Uji {number}"}
     if instrument:
         body["instrument_type"] = instrument
