@@ -142,6 +142,8 @@ export function Regulasi({ ctx }: { ctx: Ctx }) {
             }, "Dokumen terdaftar. Unggah versi pertamanya.")}>Daftarkan dokumen</button>
           </div>
         </section>}
+        {/* Klasifikasi & silsilah dokumen terpilih juga di atas, di bawah "Daftarkan dokumen", agar tidak perlu menggulir */}
+        {selDoc && <DocGovernance key={selDoc.id} doc={selDoc} docs={docs || []} ctx={ctx} onChange={reload} />}
         <section className="panel">
           <h2>Dokumen</h2>
           {/* [A12] kotak pencarian + filter status & jenis instrumen */}
@@ -169,7 +171,6 @@ export function Regulasi({ ctx }: { ctx: Ctx }) {
         </section>
         {/* [A15] ubah judul/nomor/jenis/penerbit dokumen terpilih (matriks: Perubahan status dokumen U = Analis) */}
         {selDoc && canDo(ctx.me.role, "doc_status", "U") && <DocEdit key={`edit-${selDoc.id}`} doc={selDoc} busy={busy} run={run} />}
-        {selDoc && <DocGovernance key={selDoc.id} doc={selDoc} docs={docs || []} ctx={ctx} onChange={reload} />}
       </aside>
     </div>
   </>;
@@ -228,7 +229,7 @@ function UploadForm({ busy, onUpload }: { busy: boolean; onUpload: (f: File, url
         <label className="field">Tanggal berlaku versi ini (wajib)<input type="date" value={eff} onChange={e => setEff(e.target.value)} /></label>
     <label className="field">Berkas versi baru (.pdf/.txt)<input key={k} type="file" accept=".pdf,.txt" onChange={e => setFile(e.target.files?.[0] || null)} /></label>
            <div><button className="btn sm primary" disabled={busy || !file || !okUrl || !eff} onClick={async () => {
-      if (file && await onUpload(file, url, eff)) { setFile(null); setUrl(""); setEff(""); setK(x => x + 1); }  // k berubah → input berkas dikosongkan  // k berubah → input berkas dikosongkan  // k berubah → input berkas dikosongkan
+      if (file && await onUpload(file, url, eff)) { setFile(null); setUrl(""); setEff(""); setK(x => x + 1); }  // k berubah → input berkas dikosongkan
     }}>Unggah versi</button>{url && !okUrl && <span className="small" style={{ color: "var(--red)", marginLeft: 8 }}>URL harus diawali http:// atau https://</span>}</div>
   </div>;
 }
