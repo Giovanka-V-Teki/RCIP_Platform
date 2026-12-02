@@ -169,6 +169,10 @@ def list_documents(db: Session = Depends(get_db),
                     "gazette_ref": d.gazette_ref,
                     # FR-RKM-008 (a): nomor yang tidak sesuai pola jenis instrumen diterima, tetapi ditandai
                     "number_anomaly": catalog.number_anomaly(d.canonical_number, d.instrument_type),
+                                        # FR-RKM-010: dasar status (relasi / tanggal / override manual) beserta justifikasinya
+                    "status_basis": d.status_basis, "status_justification": d.status_justification,
+                    "transitional_note": d.transitional_note,
+                    "status_changed_at": d.status_changed_at.isoformat() if d.status_changed_at else None,
                     "source": {"id": str(src.id), "name": src.name, "status": src.status} if src else None,
                     "versions": [{"id": str(v.id), "version_number": v.version_number, "state": v.state,
                                   "effective_date": str(v.effective_date),
@@ -754,6 +758,45 @@ def decide_withdrawal(wid: str, body: WithdrawalDecision, db: Session = Depends(
     return ResponseWrapper(data={"withdrawal": _withdrawal_dto(w), "version_id": str(dv.id), "state": dv.state,
                                  "document_status": doc.status})
 
+class StatusOverrideIn(BaseModel):
+    status: str
+    justification: str = ""
+    transitional_note: Optional[str] = None
+
+
+# FR-RKM-010 (b): status yang boleh ditetapkan manual (DRAFT tidak: itu turunan dari belum adanya versi terbit)
+OVERRIDABLE_STATUSES = {"IN_FORCE", "NOT_YET_IN_FORCE", "AMENDED", "PARTIALLY_REVOKED", "REVOKED", "SUPERSEDED",
+                        "SUPERSEDED_WITH_TRANSITION", "UNKNOWN"}
+
+
+@router.post("/api/v1/corpus/documents/{doc_id}/status", response_model=ResponseWrapper[dict])
+def override_status(doc_id: str, body: StatusOverrideIn, db: Session = Depends(get_db),
+                    user: AppUser = Depends(require("doc_status", "U"))):  # Perubahan status dokumen: U = Analis
+    """FR-RKM-010 (b): Analis menetapkan status berbeda dari usulan sistem dengan justifikasi wajib.
+    Dicatat sebagai MANUAL_OVERRIDE (audit STATUS_OVERRIDE_RECORDED) sehingga terbedakan dari status turunan."""
+    doc = _get(db, Document, doc_id)
+    if body.status not in OVERRIDABLE_STATUSES:
+        raise AppError(422, "INVALID_STATUS", f"Status {body.status} tidak dapat ditetapkan secara manual")
+    if not db.scalar(select(func.count()).select_from(DocumentVersion).where(
+            DocumentVersion.document_id == doc.id, DocumentVersion.state == VersionState.PUBLISHED.value)):
+        raise AppError(409, "NO_PUBLISHED_VERSION", "Status hanya dapat ditetapkan untuk dokumen yang memiliki versi terbit")
+    justification = (body.justification or "").strip()
+    if not justification:
+        raise AppError(422, "JUSTIFICATION_REQUIRED", "Override status wajib disertai justifikasi (BR-RKM-010-1)")
+    note = (body.transitional_note or "").strip() or None
+    if body.status == "SUPERSEDED_WITH_TRANSITION" and not note:
+        raise AppError(422, "TRANSITION_NOTE_REQUIRED", "SUPERSEDED_WITH_TRANSITION wajib disertai catatan transisi (BR-RKM-010-3)")
+    if body.status == doc.status:
+        raise AppError(409, "STATUS_UNCHANGED", f"Status dokumen sudah {doc.status}")
+    before = {"status": doc.status, "basis": doc.status_basis}
+    doc.status, doc.status_basis, doc.status_justification = body.status, "MANUAL_OVERRIDE", justification
+    doc.transitional_note = note if body.status == "SUPERSEDED_WITH_TRANSITION" else None
+    doc.status_changed_by, doc.status_changed_at = user.id, datetime.now(timezone.utc)
+    audit(db, user.id, "STATUS_OVERRIDE_RECORDED", "document", doc.id, before=before,
+          after={"status": doc.status, "basis": "MANUAL_OVERRIDE", "justification": justification,
+                 "transitional_note": doc.transitional_note})
+    db.commit()
+    return ResponseWrapper(data={"id": str(doc.id), "status": doc.status, "status_basis": doc.status_basis})
 
 @router.delete("/api/v1/corpus/documents/{doc_id}", response_model=ResponseWrapper[dict])
 def delete_document(doc_id: str, db: Session = Depends(get_db),

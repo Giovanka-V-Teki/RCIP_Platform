@@ -43,6 +43,7 @@ const STATE_LABEL: Record<string, [string, string]> = {
   CONCLUDED: ["Disimpulkan", "amber"], PENDING_SIGNOFF: ["Menunggu sign-off", "blue"], SIGNED_OFF: ["Sign-off", "green"],
   DRAFT: ["Draf", "amber"], ISSUED: ["Terbit", "green"], WITHDRAWN: ["Ditarik", "red"],
   PUBLISHED: ["Terbit", "green"], AMENDED: ["Diubah", "amber"], REVOKED: ["Dicabut", "red"], PARTIALLY_REVOKED: ["Dicabut sebagian", "amber"], SEGMENTED_DRAFT: ["Draf segmentasi", "amber"], UNDER_CORRECTION: ["Dikoreksi", "amber"], IN_FORCE: ["Berlaku", "green"], NOT_YET_IN_FORCE: ["Belum berlaku", "blue"],
+  SUPERSEDED_WITH_TRANSITION: ["Digantikan · masa transisi", "amber"], UNKNOWN: ["Status tidak diketahui", "red"],
   EFFECTIVE: ["Efektif", "green"], PARTIALLY_EFFECTIVE: ["Sebagian efektif", "amber"], INEFFECTIVE: ["Tidak efektif", "red"],
   NOT_ASSESSED: ["Belum diasesmen", ""], NOT_TESTED: ["Belum diuji", ""], NOT_APPLICABLE: ["Tidak berlaku", ""],
 };

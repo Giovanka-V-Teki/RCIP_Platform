@@ -50,6 +50,15 @@ class ExtractIn(BaseModel):
     provision_version_id: str
     profile_id: Optional[str] = None
 
+class ManualObligationIn(BaseModel):
+    """FR-AOM-004 (d): jalur manual (tanpa AI) — selalu tersedia, terutama saat layanan AI tidak tersedia."""
+    provision_version_id: str
+    profile_id: Optional[str] = None
+    plain_language_summary: str = ""
+    required_actions: list[str] = []
+    frequency: Optional[str] = None
+    deadline_expression: Optional[str] = None
+    required_evidence: Optional[str] = None
 
 class ValidateIn(BaseModel):
     owner_id: str
@@ -123,7 +132,10 @@ def extract(body: ExtractIn, db: Session = Depends(get_db),
     try:
         res = gateway.extract_obligations(db, pv.text)
     except gateway.AIUnavailableException as e:
-        raise AppError(503, "AI_UNAVAILABLE", f"AI tidak tersedia, gunakan jalur manual: {e}")
+        # FR-AOM-004: kejadian AI tidak tersedia dicatat di jejak audit; Pejabat diarahkan ke jalur manual
+        audit(db, user.id, "AI_SERVICE_UNAVAILABLE", "provision_version", pv.id, after={"error": str(e)[:200]})
+        db.commit()
+        raise AppError(503, "AI_UNAVAILABLE", f"AI tidak tersedia, gunakan jalur manual (tombol Susun manual): {e}")
     if not res.schema_valid:
         db.commit()
         raise AppError(422, "AI_SCHEMA_VIOLATION", "Keluaran AI tidak sesuai skema")
@@ -147,6 +159,39 @@ def extract(body: ExtractIn, db: Session = Depends(get_db),
     db.commit()
     return ResponseWrapper(data={"obligation_ids": created, "model": res.model_id, "ai_label": "AI_DRAFT"})
 
+@router.post("/obligations/manual", response_model=ResponseWrapper[dict])
+def create_manual_obligation(body: ManualObligationIn, db: Session = Depends(get_db),
+                             user: AppUser = Depends(require("obligation", "C", only=[AppRole.COMPLIANCE_OFFICER]))):
+    """FR-AOM-004 (d) & krit. 5: Pejabat Kepatuhan menyusun kewajiban sendiri (tanpa AI), lalu kewajiban itu
+    melewati jalur validasi penuh (Validasi → Persetujuan Manajer). Syaratnya sama dengan ekstraksi AI."""
+    pv = _get(db, ProvisionVersion, body.provision_version_id)
+    dv = db.get(DocumentVersion, pv.document_version_id)
+    if dv.state != "PUBLISHED":
+        raise AppError(409, "VERSION_NOT_PUBLISHED", "Kewajiban hanya dapat disusun dari versi yang sudah terbit")
+    if pv.low_confidence_text:
+        raise AppError(422, "LOW_CONFIDENCE_TEXT_BLOCKED", "Teks pasal hasil OCR belum dikonfirmasi analis")
+    from app.compliance.applicability import _profile, approved_decision_for
+    decision = approved_decision_for(db, dv.id, _profile(db, body.profile_id).id)
+    if decision is None or decision.decision_value not in (ApplicabilityValue.APPLICABLE.value,
+                                                          ApplicabilityValue.PARTIALLY_APPLICABLE.value):
+        raise AppError(409, "APPLICABILITY_NOT_APPROVED",
+                       "Belum ada keputusan keberlakuan yang DISETUJUI (berlaku/berlaku sebagian) untuk versi ini")
+    if (decision.decision_value == ApplicabilityValue.PARTIALLY_APPLICABLE.value
+            and str(pv.id) not in (decision.scope_provision_version_ids or [])):
+        raise AppError(409, "OUT_OF_APPLICABILITY_SCOPE", "Ketentuan ini tidak termasuk daftar ketentuan yang berlaku")
+    summary = require_text(body.plain_language_summary, "plain_language_summary", "SUMMARY_REQUIRED")
+    ob = Obligation(applicability_decision_id=decision.id, primary_citation_id=pv.id, original_text=pv.text,
+                    plain_language_summary=summary,
+                    required_actions=[a.strip() for a in body.required_actions if a and a.strip()],
+                    frequency=(body.frequency or "").strip() or None,
+                    deadline_expression=(body.deadline_expression or "").strip() or None,
+                    required_evidence=(body.required_evidence or "").strip() or None,
+                    derived_from_ai=False, state=ObligationState.IN_VALIDATION.value)
+    db.add(ob)
+    db.flush()
+    audit(db, user.id, "OBLIGATION_MANUAL_CREATED", "obligation", ob.id, after={"state": ob.state, "derived_from_ai": False})
+    db.commit()
+    return ResponseWrapper(data={"id": str(ob.id), "state": ob.state, "derived_from_ai": False})
 
 @router.get("/obligations", response_model=ResponseWrapper[list])
 def list_obligations(db: Session = Depends(get_db), user: AppUser = Depends(require("obligation", "R"))):

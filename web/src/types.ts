@@ -15,7 +15,13 @@ export type Doc = { id: string; canonical_number: string; title_id: string; stat
     origin_url?: string | null; file_name?: string | null; size_bytes?: number | null; has_file?: boolean;
     // BR-RKM-002-1 tanggal pengambilan; permintaan tarik versi yang menunggu Manajer (FRD PUBLISHED → WITHDRAWN)
     retrieved_at?: string | null; withdrawal?: Withdrawal | null }[];
-  number_anomaly?: boolean };  // FR-RKM-008 (a): nomor tidak sesuai pola jenis instrumen → ditandai, tidak ditolak
+  // FR-RKM-008 (a): nomor tidak sesuai pola jenis instrumen → ditandai, tidak ditolak
+  number_anomaly?: boolean;
+  // FR-RKM-010: dasar status dokumen (RELATIONSHIP | DATE | MANUAL_OVERRIDE) & catatan transisi
+  status_basis?: string | null;
+  status_justification?: string | null;
+  transitional_note?: string | null;
+  status_changed_at?: string | null };
 export type Withdrawal = { id: string; version_id: string; state: string; reason: string; requested_by_id: string;
   requested_by?: string | null; requested_at?: string | null; decision_reason?: string | null };
 // [A3] satu sumber regulasi pada registri (GET /corpus/sources)

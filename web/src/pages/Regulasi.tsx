@@ -144,6 +144,8 @@ export function Regulasi({ ctx }: { ctx: Ctx }) {
           </div>
         </section>}
         {/* Klasifikasi & silsilah dokumen terpilih juga di atas, di bawah "Daftarkan dokumen", agar tidak perlu menggulir */}
+                {/* FR-RKM-010: status dokumen terpilih beserta dasarnya; Analis dapat menetapkan override berjustifikasi */}
+        {selDoc && <DocStatus key={`st-${selDoc.id}`} doc={selDoc} ctx={ctx} busy={busy} run={run} />}
         {selDoc && <DocGovernance key={selDoc.id} doc={selDoc} docs={docs || []} ctx={ctx} onChange={reload} />}
         <section className="panel">
           <h2>Dokumen</h2>
@@ -189,6 +191,7 @@ function ProvItem({ p, draft, analyst, canExtract, busy, run, extract, onSaved }
   p: Prov; draft: boolean; analyst: boolean; canExtract: boolean; busy: boolean; run: Run; extract: (pv: string) => void; onSaved: () => void }) {
   // edit = kotak koreksi sedang terbuka; text = isi kotak koreksi
   const [edit, setEdit] = useState(false), [text, setText] = useState(p.text);
+  const [manual, setManual] = useState(false);  // FR-AOM-004 (d): formulir kewajiban manual sedang terbuka
   // Simpan koreksi: PATCH teks baru → bila berhasil, tutup kotak & muat ulang daftar pasal
   const save = async () => {
     if (await run(() => api(`/corpus/provision-versions/${p.provision_version_id}`, { method: "PATCH", body: { text } }),
@@ -207,7 +210,7 @@ function ProvItem({ p, draft, analyst, canExtract, busy, run, extract, onSaved }
         {p.corrected_by_human && !p.low_confidence_text && <span className="badge" style={{ marginLeft: 6 }}>Diperiksa analis</span>}</div>
       {/* tombol aksi: Ekstrak (Officer, versi terbit) · Koreksi & Konfirmasi (Analis, versi draf) */}
       <span className="row">
-        {canExtract && <button className="btn sm" disabled={busy} onClick={() => extract(p.provision_version_id)}>Ekstrak kewajiban</button>}
+                {canExtract && !manual && <button className="btn sm ghost" disabled={busy} onClick={() => setManual(true)}>Susun manual</button>}
         {draft && analyst && !edit && <button className="btn sm ghost" onClick={() => { setText(p.text); setEdit(true); }}>Koreksi teks</button>}
         {draft && analyst && p.low_confidence_text && !edit && <button className="btn sm" disabled={busy} onClick={confirm}>Konfirmasi teks</button>}
       </span>
@@ -220,8 +223,32 @@ function ProvItem({ p, draft, analyst, canExtract, busy, run, extract, onSaved }
         <button className="btn sm ghost" onClick={() => setEdit(false)}>Batal</button>
       </div>
     </div> : <PasalText text={p.text} className="justify" />}
+    {manual && <ManualObligation pv={p.provision_version_id} busy={busy} run={run} onClose={() => setManual(false)} />}
     {/* [A8] teks ditampilkan per ayat/angka/huruf; teks asli tetap utuh (terlihat saat Koreksi teks) */}
   </li>;
+}
+/** FR-AOM-004 (d): jalur manual tanpa AI — selalu tersedia, terutama saat layanan AI tidak tersedia.
+ *  Hasilnya muncul di halaman Kewajiban berstatus Validasi, lalu divalidasi dan disetujui Manajer seperti biasa. */
+function ManualObligation({ pv, busy, run, onClose }: { pv: string; busy: boolean; run: Run; onClose: () => void }) {
+  const [f, setF] = useState({ summary: "", actions: "", frequency: "", deadline: "", evidence: "" });
+  const submit = async () => {
+    if (await run(() => api("/compliance/obligations/manual", { body: { provision_version_id: pv, plain_language_summary: f.summary,
+      required_actions: f.actions.split("\n").map(x => x.trim()).filter(Boolean), frequency: f.frequency || null,
+      deadline_expression: f.deadline || null, required_evidence: f.evidence || null } }),
+      "Kewajiban manual dibuat (bukan draf AI). Lanjutkan validasi di halaman Kewajiban.")) onClose();
+  };
+  return <div className="form" style={{ marginTop: 8 }}>
+    <p className="small muted" style={{ margin: 0 }}>Jalur manual: susun kewajiban dari teks pasal di atas tanpa AI. Hasilnya tetap melalui validasi dan persetujuan Manajer.</p>
+    <label className="field">Ringkasan kewajiban (wajib)<textarea rows={2} value={f.summary} onChange={e => setF({ ...f, summary: e.target.value })} /></label>
+    <label className="field">Tindakan yang diwajibkan (satu per baris)<textarea rows={2} value={f.actions} onChange={e => setF({ ...f, actions: e.target.value })} /></label>
+    <div className="form-2">
+      <label className="field">Frekuensi<input value={f.frequency} onChange={e => setF({ ...f, frequency: e.target.value })} placeholder="mis. bulanan" /></label>
+      <label className="field">Tenggat<input value={f.deadline} onChange={e => setF({ ...f, deadline: e.target.value })} placeholder="mis. 10 hari kerja setelah akhir bulan" /></label>
+    </div>
+    <label className="field">Bukti yang diperlukan<input value={f.evidence} onChange={e => setF({ ...f, evidence: e.target.value })} /></label>
+    <div className="row"><button className="btn primary sm" disabled={busy || !f.summary.trim()} onClick={submit}>Simpan kewajiban</button>
+      <button className="btn sm ghost" onClick={onClose}>Batal</button></div>
+  </div>;
 }
 
 /** [A13] KOMPONEN BARU. Unggah versi: isi URL asal (wajib) → pilih berkas → klik Unggah. */
@@ -298,6 +325,37 @@ function DocEdit({ doc, busy, run }: { doc: Doc; busy: boolean; run: Run }) {
     </div>}
   </section>;
 }
+const BASIS_LABEL: Record<string, string> = { RELATIONSHIP: "relasi terkonfirmasi", DATE: "tanggal berlaku", MANUAL_OVERRIDE: "override manual" };
+const OVERRIDE_STATUSES = ["IN_FORCE", "NOT_YET_IN_FORCE", "AMENDED", "PARTIALLY_REVOKED", "REVOKED", "SUPERSEDED", "SUPERSEDED_WITH_TRANSITION", "UNKNOWN"];
+
+/** FR-RKM-010: status dokumen + dasarnya (relasi / tanggal berlaku / override). Analis dapat menetapkan status lain
+ *  dengan justifikasi wajib (audit STATUS_OVERRIDE_RECORDED); SUPERSEDED_WITH_TRANSITION wajib catatan transisi. */
+function DocStatus({ doc, ctx, busy, run }: { doc: Doc; ctx: Ctx; busy: boolean; run: Run }) {
+  const [open, setOpen] = useState(false);
+  const [f, setF] = useState({ status: doc.status, justification: "", transitional_note: doc.transitional_note || "" });
+  const canOverride = canDo(ctx.me.role, "doc_status", "U") && doc.versions.some(v => v.state === "PUBLISHED");
+  const swt = f.status === "SUPERSEDED_WITH_TRANSITION";
+  const submit = async () => {
+    if (await run(() => api(`/corpus/documents/${doc.id}/status`, { body: { status: f.status, justification: f.justification,
+      transitional_note: swt ? f.transitional_note : null } }), "Status dokumen ditetapkan (override); tercatat di jejak audit.")) setOpen(false);
+  };
+  return <section className="panel">
+    <div className="between"><h2>Status dokumen</h2><Status s={doc.status} /></div>
+    <p className="small" style={{ margin: "4px 0" }}>Dasar: {doc.status_basis ? BASIS_LABEL[doc.status_basis] || doc.status_basis : "belum tercatat"}
+      {doc.status_changed_at && <> · {fmtDate(doc.status_changed_at)}</>}</p>
+    {doc.status_basis === "MANUAL_OVERRIDE" && doc.status_justification && <p className="small muted" style={{ margin: "4px 0" }}>Justifikasi: {doc.status_justification}</p>}
+    {doc.status === "SUPERSEDED_WITH_TRANSITION" && <div className="notice warn"><span>Masa transisi, perlu telaah manusia. Catatan: {doc.transitional_note}</span></div>}
+    {doc.status === "UNKNOWN" && <div className="notice warn"><span>Status tidak diketahui: dokumen ini tidak dapat disitasi dalam laporan kepatuhan yang diterbitkan.</span></div>}
+    {canOverride && !open && <button className="btn sm ghost" onClick={() => setOpen(true)}>Ubah status (override)</button>}
+    {open && <div className="form" style={{ marginTop: 8 }}>
+      <label className="field">Status baru<select value={f.status} onChange={e => setF({ ...f, status: e.target.value })}>{OVERRIDE_STATUSES.map(x => <option key={x} value={x}>{x}</option>)}</select></label>
+      <label className="field">Justifikasi (wajib)<textarea rows={2} value={f.justification} onChange={e => setF({ ...f, justification: e.target.value })} /></label>
+      {swt && <label className="field">Catatan transisi (wajib)<textarea rows={2} value={f.transitional_note} onChange={e => setF({ ...f, transitional_note: e.target.value })} /></label>}
+      <div className="row"><button className="btn primary sm" disabled={busy || !f.justification.trim() || (swt && !f.transitional_note.trim()) || f.status === doc.status} onClick={submit}>Simpan override</button>
+        <button className="btn sm ghost" onClick={() => setOpen(false)}>Batal</button></div>
+    </div>}
+  </section>;
+}
 
 /** Hapus versi draf / dokumen yang belum pernah terbit; tarik (bukan hapus) versi yang sudah terbit.
  *  Konfirmasi dua langkah di dalam halaman agar tidak terhapus karena salah klik. */
@@ -351,7 +409,8 @@ function WithdrawalBox({ v, role, me, busy, run }: { v: Doc["versions"][number];
   </div>;
 }
 
-const CHANGE_LABEL: Record<string, string> = { TEXT_MODIFIED: "Teks diubah", PROVISION_ADDED: "Pasal ditambahkan", PROVISION_DELETED: "Pasal dihapus" };
+const CHANGE_LABEL: Record<string, string> = { TEXT_MODIFIED: "Teks diubah", PROVISION_ADDED: "Pasal ditambahkan", PROVISION_DELETED: "Pasal dihapus",
+  PROVISION_RENUMBERED: "Pasal dinomori ulang" };
 const SEMANTIC = ["DEADLINE_CHANGED", "OBLIGATION_ADDED", "OBLIGATION_REMOVED", "OBLIGATION_MODIFIED", "THRESHOLD_CHANGED", "SCOPE_CHANGED",
   "DEFINITION_CHANGED", "SANCTION_CHANGED", "EFFECTIVE_DATE_CHANGED", "EDITORIAL_ONLY"];
 const REVIEW_STEPS: [string, string][] = [["DETECTED", "Terdeteksi"], ["IN_REVIEW", "Direviu"], ["VALIDATED", "Dinilai material"], ["MATERIAL_CONFIRMED", "Dikonfirmasi Manajer"]];
@@ -434,6 +493,7 @@ function changeBadge(c: any) {
   if (c.review_state === "VALIDATED") return <span className="badge red">Material · menunggu Manajer</span>;
   if (c.review_state === "REJECTED") return <span className="badge">Bukan material</span>;
   if (c.review_state === "ESCALATED") return <span className="badge amber">Menunggu posisi hukum</span>;
+  if (c.change_type === "PROVISION_RENUMBERED") return <span className="badge" title="FR-RCI-002: teks pasal sama, hanya nomornya yang berubah">Dinomori ulang · teks sama</span>;
   return c.is_material ? <span className="badge red" title="Indikasi deterministik, bukan keputusan">Material · {(CHANGE_LABEL[c.change_type] || "berubah").toLowerCase()}</span>
     : <span className="badge amber">Perlu ditinjau</span>;
 }
