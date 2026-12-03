@@ -35,8 +35,12 @@ def _upload(client, h, doc, content: bytes, origin=ORIGIN, name="u.txt"):
 
 
 def test_source_registry_lifecycle(client):
-    a, m, o = login(client, "analyst"), login(client, "admin"), login(client, "officer")  # m = Administrator (penyetuju sumber)
+    a, m, o = login(client, "analyst"), login(client, "manager"), login(client, "officer")  # m = Manajer Kepatuhan (penyetuju sumber)
+    ad = login(client, "admin")                                                            # Administrator: operasional saja
     sid, body = _source(client)
+    assert client.post(f"{P}/corpus/sources/{sid}/decision", headers=a, json={"outcome": "APPROVED"}).status_code == 403
+    assert client.post(f"{P}/corpus/sources/{sid}/decision", headers=ad,
+                       json={"outcome": "APPROVED"}).status_code == 403
     srcs = {s["id"]: s for s in client.get(f"{P}/corpus/sources", headers=o).json()["data"]}
     assert srcs[sid]["status"] == "PENDING_USE_REVIEW" and srcs[sid]["submitted_by"] == "analyst"
     # sumber ganda ditolak (nama sama)
@@ -45,17 +49,15 @@ def test_source_registry_lifecycle(client):
     # dokumen tidak boleh didaftarkan dari sumber yang belum ACTIVE
     blocked = _doc(client, a, source_id=sid)
     assert blocked.status_code == 409 and blocked.json()["error_code"] == "SOURCE_NOT_ACTIVE"
-    # analis (pengaju) & manajer tidak boleh memutus; penolakan wajib alasan; Administrator menyetujui
+    # FRD FR-RKM-001 / TRD §8.3: analis (pengaju) tidak boleh memutus; penolakan wajib alasan; Manajer Kepatuhan menyetujui
     assert client.post(f"{P}/corpus/sources/{sid}/decision", headers=a, json={"outcome": "APPROVED"}).status_code == 403
-    assert client.post(f"{P}/corpus/sources/{sid}/decision", headers=login(client, "manager"),
-                       json={"outcome": "APPROVED"}).status_code == 403  # matriks: Manajer hanya R pada registri sumber
     assert client.post(f"{P}/corpus/sources/{sid}/decision", headers=m, json={"outcome": "REJECTED"}).status_code == 422
     assert client.post(f"{P}/corpus/sources/{sid}/decision", headers=m, json={"outcome": "APPROVED"}).json()["data"]["status"] == "ACTIVE"
     doc = _doc(client, a, source_id=sid)
     assert doc.status_code == 200, doc.text
     doc_id = doc.json()["data"]["id"]
     # sumber ditangguhkan → unggahan ditolak dengan status sumbernya
-    assert client.post(f"{P}/corpus/sources/{sid}/status", headers=m,
+    assert client.post(f"{P}/corpus/sources/{sid}/status", headers=ad,   # menangguhkan = operasional Administrator
                        json={"status": "SUSPENDED", "reason": "uji"}).json()["data"]["status"] == "SUSPENDED"
     r = _upload(client, a, doc_id, f"Pasal 1\nIsi {uuid.uuid4().hex} cukup panjang.".encode(), origin=body["base_url"] + "/a")
     assert r.status_code == 409 and r.json()["error_code"] == "SOURCE_NOT_ACTIVE"
@@ -63,7 +65,7 @@ def test_source_registry_lifecycle(client):
 
 def test_source_without_permitted_use_cannot_be_approved(client):
     sid, _ = _source(client, permitted_use_statement="")
-    r = client.post(f"{P}/corpus/sources/{sid}/decision", headers=login(client, "admin"), json={"outcome": "APPROVED"})
+    r = client.post(f"{P}/corpus/sources/{sid}/decision", headers=login(client, "manager"), json={"outcome": "APPROVED"})
     assert r.status_code == 422 and r.json()["error_code"] == "PERMITTED_USE_REQUIRED"
 
 

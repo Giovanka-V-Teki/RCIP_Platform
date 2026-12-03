@@ -91,7 +91,7 @@ const ACTION: Record<string, [string, string]> = {
   user_admin_read: ["user_admin", "R"], user_admin_write: ["user_admin", "C"], config_read: ["system_config", "R"],
   // [A7] registri sumber: daftarkan/ajukan = C (Analis, Admin); setujui, tangguhkan, pensiunkan = D (hanya Administrator,
   //      sama dengan penjagaan server yang mempersempit U ke Administrator)
-  source_write: ["source_registry", "C"], source_approve: ["source_registry", "D"],
+  source_write: ["source_registry", "C"], source_approve: ["source_registry", "A"],
   // [A7] putusan tinjauan jawaban copilot = Promosi keluaran copilot (Analis, Pejabat, Peninjau Hukum)
   copilot_review: ["copilot_promote", "C"],
 };
@@ -110,6 +110,7 @@ const PAGE_READ: Record<string, [string, string][]> = {
   sumber: [["source_registry", "R"]],  // [A19] halaman Sumber regulasi
   "kontrol-saya": [["control_library", "R"]],
   "antrian-hukum": [["change_review", "R"]],
+  auditor: [["audit_trail", "R"]],
 };
 /** [A18] log interaksi copilot: Promosi keluaran copilot (R) atau Jejak audit (R) — sama dengan server */
 export const canReadCopilotLog = (role: Role) => canDo(role, "copilot_promote", "R") || canDo(role, "audit_trail", "R");
@@ -117,18 +118,22 @@ export const canReadCopilotLog = (role: Role) => canDo(role, "copilot_promote", 
 const ONLY_ROLE: Record<string, Role[]> = { "kontrol-saya": ["BUSINESS_CONTROL_OWNER"], "antrian-hukum": ["LEGAL_REVIEWER"] };
 /** Peran dengan layar khusus (sesuai mockup): hanya rute ini yang bisa dibuka. Hanya penataan UI; server tetap menegakkan RBAC. */
 const ROLE_ROUTES: Partial<Record<Role, string[]>> = {
-  EXECUTIVE: ["beranda", "laporan", "cari", "peraturan"],
-  BUSINESS_CONTROL_OWNER: ["kontrol-saya", "temuan", "cari", "peraturan"],
+  EXECUTIVE: ["beranda", "laporan", "cari", "peraturan", "copilot"],
+  BUSINESS_CONTROL_OWNER: ["kontrol-saya", "temuan", "cari", "peraturan", "copilot"],
+  INTERNAL_AUDITOR: ["regulasi", "katalog", "peraturan", "perubahan", "sumber", "temuan", "laporan", "audit", "auditor", "cari"],
 };
 /** Halaman awal setelah login. */
 export const homeRoute = (role: Role): string =>
-  role === "BUSINESS_CONTROL_OWNER" ? "kontrol-saya" : role === "LEGAL_REVIEWER" ? "antrian-hukum" : "beranda";
+  role === "BUSINESS_CONTROL_OWNER" ? "kontrol-saya" : role === "LEGAL_REVIEWER" ? "antrian-hukum" :
+  role === "INTERNAL_AUDITOR" ? "auditor" : "beranda";
 export const canSeePage = (role: Role, page: string): boolean => {
   if (ONLY_ROLE[page] && !ONLY_ROLE[page].includes(role)) return false;
   const allowed = ROLE_ROUTES[role];
   if (allowed && !allowed.includes(page)) return false;
   return (PAGE_READ[page] || [["dashboard", "R"]]).some(([c, l]) => canDo(role, c, l));
 };
+export const rolesOf = (m: { role: Role; roles?: Role[] }): Role[] => (m.roles?.length ? m.roles : [m.role]);
+export const canSeePageAny = (roles: Role[], page: string): boolean => roles.some(r => canSeePage(r, page));
 
 export function ImpactIcon({ level }: { level: "high" | "medium" | "low" }) {
   const c = level === "high" ? "#b42318" : level === "medium" ? "#b54708" : "#5b6b82";
@@ -198,3 +203,5 @@ export function Highlight({ text }: { text: string }) {
   return <>{text.split(/(\[\[[\s\S]*?\]\])/g).map((p, i) =>
     p.startsWith("[[") && p.endsWith("]]") ? <mark key={i}>{p.slice(2, -2)}</mark> : <span key={i}>{p}</span>)}</>;
 }
+
+
