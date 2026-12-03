@@ -16,11 +16,11 @@ RCIP adalah aplikasi web yang menjaga rantai bukti kepatuhan sebagai relasi basi
 | Produk | Demonstration scenario | `docs/demo_scenario.md` ✅ |
 | Teknis | Source code | repositori ini ✅ |
 | Teknis | Architecture diagram | `docs/architecture.md` (C4 L1–L3 + sekuens) ✅ |
-| Teknis | Database schema | `alembic/versions/001–014`, `docs/erd.md`, `docs/data_dictionary.md` (dibangkitkan) ✅ |
+| Teknis | Database schema | `alembic/versions/001–018`, `docs/erd.md`, `docs/data_dictionary.md` (dibangkitkan) ✅ |
 | Teknis | API documentation | `docs/api.md` + `docs/openapi.json` (dibangkitkan), Swagger `/docs` ✅ |
 | Teknis | AI/model documentation | `docs/ai_model.md` ✅ |
 | Teknis | Synthetic data & data dictionary | `seed/generate.py`, `docs/synthetic_data.md`, `docs/data_dictionary.md` ✅ |
-| Teknis | Automated tests | `tests/` — 158 test, CI `.github/workflows/ci.yml` ✅ |
+| Teknis | Automated tests | `tests/` — 181 test, CI `.github/workflows/ci.yml` ✅ |
 | Teknis | Deployment guide | `docs/deployment_guide.md` ✅ |
 | Bisnis | Functional Requirement Specification | RCIP-FRD-001 (dokumen tim) ✅ |
 | Bisnis | Technical Requirement Specification | RCIP-TRD-001 (dokumen tim) ✅ |
@@ -39,7 +39,7 @@ RCIP adalah aplikasi web yang menjaga rantai bukti kepatuhan sebagai relasi basi
 | Komponen | Implementasi |
 |---|---|
 | Web-based application | React 18 + FastAPI |
-| Clear user roles | 8 persona (FRD §4), matriks izin di server |
+| Clear user roles | 8 persona (FRD §4), matriks izin di server; multi-peran per akun dengan aturan SoD peran |
 | Authentication & authorization | JWT, PBKDF2, RBAC, lingkup pemilik, rate limit |
 | Configurable workflow | Parameter runtime teraudit (`platform.config`): jendela remediasi, ambang AI, SLA, batas berkas & login |
 | API-first integration | `/api/v1`, OpenAPI, kontrak `citations/resolve` |
@@ -51,7 +51,7 @@ RCIP adalah aplikasi web yang menjaga rantai bukti kepatuhan sebagai relasi basi
 | Error handling | amplop RFC 7807 + `offending`, tanpa kebocoran stack trace |
 | Security controls | lihat checklist |
 | Privacy protection | data sintetis, aturan data AI |
-| Automated testing | 158 test + CI |
+| Automated testing | 181 test + CI |
 | Deployment documentation | `deployment_guide.md` |
 | User manual | `user_manual.md` |
 | Technical documentation | `architecture.md`, `ai_model.md`, `api.md`, `data_dictionary.md` |
@@ -78,7 +78,7 @@ RCIP adalah aplikasi web yang menjaga rantai bukti kepatuhan sebagai relasi basi
 
 ## 5. Hasil pengujian
 
-`pytest -q` → **158 passed**, dijalankan pada tiga basis data: (1) DB baru hasil migrasi + seed, (2) backup DB tim yang di-upgrade 001→013, (3) DB berisi data lama tahap 1 yang di-upgrade. Alur UI diuji otomatis di browser (Playwright): ekstraksi → validasi → kontrol → bukti → asesmen → sign-off → remediasi → penutupan → laporan, serta reviu perubahan, keberlakuan, penjelasan AI, pembukaan kembali kewajiban, dan konfigurasi admin. `python -m seed.validate` → 15/15 invarian terpenuhi.
+`pytest -q` → **181 passed**, dijalankan pada DB baru hasil migrasi + seed dan pada DB tim yang di-upgrade 015→018 (setelah integrasi peran Administrator, Auditor Internal, Eksekutif, dan Pemilik Kontrol). Alur UI diuji otomatis di browser (Playwright): ekstraksi → validasi → kontrol → bukti → asesmen → sign-off → remediasi → penutupan → laporan, serta reviu perubahan, keberlakuan, penjelasan AI, pembukaan kembali kewajiban, dan konfigurasi admin. `python -m seed.validate` → 15/15 invarian terpenuhi.
 
 | Berkas test | Cakupan |
 |---|---|
@@ -90,12 +90,18 @@ RCIP adalah aplikasi web yang menjaga rantai bukti kepatuhan sebagai relasi basi
 | `test_sod_negative.py` | SM-13: 16 percobaan persetujuan diri |
 | `test_ai_evaluation.py` | recall diff, guardrail grounding, regresi ekstraktor |
 | `test_synthetic_data.py` | generator reproducible & idempoten, validator, evaluasi copilot |
+| `test_rbac_matrix.py` | matriks izin per peran (FRD §4.2) |
+| `test_analyst.py`, `test_frd_alignment.py`, `test_paket_c.py`, `test_withdrawal_status.py` | sumber regulasi, URL asal & tanggal pengambilan, tarik versi, relasi, status dokumen, jalur manual kewajiban |
+| `test_executive_owner.py` | Beranda eksekutif (postur, tren) dan Kontrol saya (ringkasan, self-assessment) |
+| `test_auditor_role.py` | ruang auditor: ketertelusuran dua arah, verifikasi hash bukti, kelengkapan jejak audit, hanya-baca |
+| `test_admin_taxonomy.py`, `test_masking.py` | aturan taksonomi oleh Administrator; penyamaran data di ekspor audit |
+| `test_integrasi_peran.py` | penonaktifan pengguna dengan objek yatim, persetujuan sumber oleh Manajer |
 
 ## 6. Struktur repositori
 
 ```
 app/            API: platform (auth, audit, config), corpus (Group A), compliance (Group B), ai, copilot, shared
-alembic/        migrasi 001 (skema dasar) · 002 (temuan/asesmen/laporan) · 003 (titik 1–2, relasi, taksonomi, config) · 004 (OCR) · 005–008 (metadata dokumen, status akun, pelengkap analis) · 009–010 (posisi hukum) · 011 (URL asal) · 012 (relasi SUPERSEDES) · 013 (detail temuan) · 014 (penyesuaian FRD: tanggal pengambilan, persetujuan tarik versi, pasal terdampak relasi, change set lintas dokumen, nomor kanonik) · 015 (dasar status dokumen & override, FR-RKM-010)
+alembic/        migrasi 001 (skema dasar) · 002 (temuan/asesmen/laporan) · 003 (titik 1–2, relasi, taksonomi, config) · 004 (OCR) · 005–008 (metadata dokumen, status akun, pelengkap analis) · 009–010 (posisi hukum) · 011 (URL asal) · 012 (relasi SUPERSEDES) · 013 (detail temuan) · 014 (penyesuaian FRD: tanggal pengambilan, persetujuan tarik versi, pasal terdampak relasi, change set lintas dokumen, nomor kanonik) · 015 (dasar status dokumen & override, FR-RKM-010) · 016 (self-assessment Pemilik Kontrol) · 017 (multi-peran per akun) · 018 (aturan taksonomi)
 seed/           seed minimal, generator data sintetis, validator, data dictionary, ground truth
 tests/          test otomatis + tests/ai (dataset evaluasi)
 web/            frontend React (src/pages per halaman, ui.tsx komponen bersama)

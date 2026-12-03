@@ -10,7 +10,7 @@ from app.shared.database import SessionLocal
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 SCHEMAS = ("platform", "corpus", "compliance")
 TABLES = {
-    "platform.app_user": "Akun pengguna dan perannya (8 persona + tambahan sintetis). Password PBKDF2.",
+    "platform.app_user": "Akun pengguna dan perannya (8 persona + tambahan sintetis); multi-peran di kolom roles. Password PBKDF2.",
     "platform.audit_event": "Jejak audit append-only (trigger menolak UPDATE/DELETE). Setiap transisi status.",
     "platform.outbox": "Event domain (transactional outbox) untuk pemrosesan asinkron oleh worker.",
     "platform.approval": "Keputusan maker-checker pada 6 titik kendali; append-only; snapshot status objek.",
@@ -26,11 +26,14 @@ TABLES = {
     "corpus.change": "Perubahan per ketentuan + status reviu W5 (titik kendali #1) dan permukaan dampak.",
     "corpus.relationship": "Silsilah antardokumen (mengubah/mencabut/merujuk) dengan sitasi penetap.",
     "corpus.taxonomy_label": "Label taksonomi terkendali (tema, populasi) — saran aturan dikonfirmasi manusia.",
+    "corpus.taxonomy_rule": "Aturan kata kunci → label taksonomi yang dikelola Administrator Sistem; dipakai untuk saran label.",
+    "corpus.version_withdrawal": "Permintaan tarik versi terbit (alasan wajib) dan keputusan Manajer; disetujui → versi WITHDRAWN.",
     "compliance.organisation_profile": "Profil organisasi sintetis berversi; dasar keputusan keberlakuan.",
     "compliance.applicability_decision": "Keputusan keberlakuan W7 (titik kendali #2) dengan sitasi & snapshot profil.",
     "compliance.obligation": "Kewajiban terstruktur; AI_DRAFT tidak pernah dihitung/dipetakan (ditegakkan DB).",
     "compliance.risk": "Risiko ketidakpatuhan per kewajiban.",
     "compliance.control": "Kontrol mitigasi beserta pemiliknya.",
+    "compliance.control_self_assessment": "Self-assessment Pemilik Kontrol (desain & operasional: YES/PARTIAL/NO); masukan bagi Pejabat, bukan sign-off.",
     "compliance.obligation_control_map": "Pemetaan banyak-ke-banyak kewajiban ↔ kontrol (trigger memblokir draf AI).",
     "compliance.evidence": "Bukti kontrol / bukti penutupan tindakan; ACCEPTED imutabel (trigger).",
     "compliance.assessment": "Kesimpulan efektivitas desain & operasional; sign-off (titik kendali #4).",

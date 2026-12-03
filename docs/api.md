@@ -40,6 +40,20 @@ _Dibangkitkan otomatis (`python -m app.api_docs`) dari kode. Spesifikasi lengkap
 | GET | `/api/v1/compliance/profiles` | List Profiles |
 | PUT | `/api/v1/compliance/profiles/{pid}` | E7.1: perubahan atribut profil → keputusan APPROVED yang bersandar padanya menjadi REVIEW_REQUIRED. |
 
+## auditor
+
+| Metode | Path | Keterangan |
+|---|---|---|
+| GET | `/api/v1/compliance/auditor/ai-logs` | Inspeksi log panggilan AI, validasi skema, grounding sitasi, dan tinjauan manusia (PDF hal. 18 & 21). |
+| GET | `/api/v1/compliance/auditor/completeness` | Completeness |
+| GET | `/api/v1/compliance/auditor/evidence` | List Evidence |
+| POST | `/api/v1/compliance/auditor/evidence/{eid}/verify` | Hitung ulang SHA-256 berkas tersimpan dan bandingkan dengan hash saat unggah. |
+| GET | `/api/v1/compliance/auditor/governance-logs` | Riwayat persetujuan maker-checker & log aktivitas/akses dokumen terkini (PDF hal. 24). |
+| GET | `/api/v1/compliance/auditor/overview` | Overview |
+| GET | `/api/v1/compliance/auditor/reports` | Reports For Audit |
+| GET | `/api/v1/compliance/auditor/trace/provision/{pv_id}` | Arah maju: pasal -> kewajiban -> persetujuan -> kontrol -> asesmen -> bukti -> temuan. |
+| GET | `/api/v1/compliance/auditor/trace/report/{rid}` | Arah mundur: butir laporan -> sitasi -> versi dokumen terbit; menandai butir yang tidak lagi terresolusi. |
+
 ## compliance
 
 | Metode | Path | Keterangan |
@@ -56,7 +70,7 @@ _Dibangkitkan otomatis (`python -m app.api_docs`) dari kode. Spesifikasi lengkap
 | GET | `/api/v1/compliance/legal-queue` | Antrian Peninjau Hukum: semua eskalasi yang menunggu posisi hukum, dikumpulkan di satu tempat |
 | GET | `/api/v1/compliance/obligations` | List Obligations |
 | POST | `/api/v1/compliance/obligations/extract` | Extract |
-| POST | `/api/v1/compliance/obligations/manual` | Jalur manual (FR-AOM-004 d): Pejabat menyusun kewajiban tanpa AI; masuk Validasi → persetujuan Manajer |
+| POST | `/api/v1/compliance/obligations/manual` | FR-AOM-004 (d) & krit. 5: Pejabat Kepatuhan menyusun kewajiban sendiri (tanpa AI), lalu kewajiban itu |
 | POST | `/api/v1/compliance/obligations/{ob_id}/controls/{control_id}` | Map Control |
 | POST | `/api/v1/compliance/obligations/{ob_id}/decision` | Decide |
 | POST | `/api/v1/compliance/obligations/{ob_id}/escalate` | W8 (FRD Eksibit 33; TRD AOM.ESCALATED_TO_LEGAL): IN_VALIDATION → PENDING_LEGAL oleh Pejabat Kepatuhan, pertanyaan wajib. |
@@ -89,8 +103,8 @@ _Dibangkitkan otomatis (`python -m app.api_docs`) dari kode. Spesifikasi lengkap
 | GET | `/api/v1/corpus/documents/{doc_id}` | Get Document |
 | PATCH | `/api/v1/corpus/documents/{doc_id}` | Perbaiki judul/jenis/penerbit kapan saja; nomor regulasi hanya selama belum pernah terbit |
 | GET | `/api/v1/corpus/documents/{doc_id}/as-of` | Document As Of |
+| POST | `/api/v1/corpus/documents/{doc_id}/status` | FR-RKM-010 (b): Analis menetapkan status berbeda dari usulan sistem dengan justifikasi wajib. |
 | POST | `/api/v1/corpus/documents/{doc_id}/versions` | Upload Version |
-| POST | `/api/v1/corpus/documents/{doc_id}/status` | Override status dokumen oleh Analis (FR-RKM-010 b): justifikasi wajib; SUPERSEDED_WITH_TRANSITION wajib catatan transisi |
 | GET | `/api/v1/corpus/facets` | Catalog Facets |
 | PATCH | `/api/v1/corpus/provision-versions/{pv_id}` | Correct Provision |
 | POST | `/api/v1/corpus/provision-versions/{pv_id}/confirm-text` | FR-RKM-004: analis menyatakan teks hasil OCR sudah sesuai PDF aslinya (tanpa mengubah teks). |
@@ -98,11 +112,12 @@ _Dibangkitkan otomatis (`python -m app.api_docs`) dari kode. Spesifikasi lengkap
 | DELETE | `/api/v1/corpus/versions/{version_id}` | Hanya versi DRAF yang dapat dihapus. Versi terbit imutabel (trigger DB) → gunakan 'tarik versi'. |
 | PATCH | `/api/v1/corpus/versions/{version_id}` | Perbaiki tanggal berlaku versi yang MASIH DRAF. Versi terbit imutabel: tarik lalu unggah ulang. |
 | GET | `/api/v1/corpus/versions/{version_id}/file` | Berkas asli (PDF/TXT) sebuah versi, untuk dibandingkan dengan teks pasal (mis. memeriksa hasil OCR). |
+| PATCH | `/api/v1/corpus/versions/{version_id}/origin-url` | Lengkapi URL asal versi lama yang belum tercatat. Sekali terisi URL http(s), URL dikunci. |
 | GET | `/api/v1/corpus/versions/{version_id}/provisions` | List Provisions |
 | POST | `/api/v1/corpus/versions/{version_id}/publish` | Publish |
-| POST | `/api/v1/corpus/versions/{version_id}/withdraw` | Analis mengajukan penarikan versi terbit (alasan wajib); berlaku setelah disetujui Manajer |
-| GET | `/api/v1/corpus/withdrawals` | Daftar permintaan tarik versi (`?state=PENDING` untuk antrian Manajer) |
-| POST | `/api/v1/corpus/withdrawals/{wid}/decision` | Manajer menyetujui/menolak penarikan; disetujui → WITHDRAWN dan kewajiban/keputusan yang menyitasi ditandai REVIEW_REQUIRED |
+| POST | `/api/v1/corpus/versions/{version_id}/withdraw` | FRD transisi PUBLISHED → WITHDRAWN: Analis MENGAJUKAN penarikan (alasan wajib); versi baru ditarik setelah |
+| GET | `/api/v1/corpus/withdrawals` | Daftar permintaan tarik versi (bawaan semua; ?state=PENDING untuk antrian Manajer). |
+| POST | `/api/v1/corpus/withdrawals/{wid}/decision` | Manajer Kepatuhan memutuskan penarikan (maker-checker: bukan pengaju). Disetujui → versi WITHDRAWN dan |
 
 ## corpus-review
 
@@ -123,11 +138,14 @@ _Dibangkitkan otomatis (`python -m app.api_docs`) dari kode. Spesifikasi lengkap
 | POST | `/api/v1/corpus/relationships` | Propose Relationship |
 | DELETE | `/api/v1/corpus/relationships/{rid}` | Relasi regulasi: D = Analis. Hanya usulan (PROPOSED); relasi CONFIRMED sudah mengubah status dokumen → tidak boleh hilang. |
 | PATCH | `/api/v1/corpus/relationships/{rid}` | Relasi regulasi: hanya Analis yang menyunting, selama masih diajukan atau sedang direvisi. |
-| POST | `/api/v1/corpus/relationships/{rid}/confirm` | Konfirmasi relasi mengubah status dokumen (mis. REVOKED) → persetujuan Manajer Kepatuhan (baris |
+| POST | `/api/v1/corpus/relationships/{rid}/confirm` | Konfirmasi relasi mengubah status dokumen. |
 | POST | `/api/v1/corpus/relationships/{rid}/legal-note` | Peninjau Hukum memberi catatan hukum tanpa mengubah relasi; Manajer tetap boleh memutuskan. |
 | POST | `/api/v1/corpus/relationships/{rid}/reject` | Manajer menolak usulan relasi (alasan wajib); status dokumen tidak berubah. Pengusul tidak boleh memutuskan. |
 | POST | `/api/v1/corpus/relationships/{rid}/request-revision` | Peninjau Hukum minta revisi (catatan wajib): PROPOSED → REVISION_REQUESTED. Manajer menunggu revisi Analis. |
 | POST | `/api/v1/corpus/relationships/{rid}/resubmit` | Analis merevisi lalu mengajukan ulang: REVISION_REQUESTED → PROPOSED (kembali menunggu Manajer). |
+| GET | `/api/v1/corpus/taxonomy/overview` | Vocabulary terkendali, aturan klasifikasi, dan daftar label lintas dokumen. |
+| POST | `/api/v1/corpus/taxonomy/rules` | Create Rule |
+| POST | `/api/v1/corpus/taxonomy/rules/{rid}` | Update Rule |
 
 ## corpus-sources
 
@@ -135,7 +153,7 @@ _Dibangkitkan otomatis (`python -m app.api_docs`) dari kode. Spesifikasi lengkap
 |---|---|---|
 | GET | `/api/v1/corpus/sources` | List Sources |
 | POST | `/api/v1/corpus/sources` | Create Source |
-| POST | `/api/v1/corpus/sources/{sid}/decision` | Decide Source |
+| POST | `/api/v1/corpus/sources/{sid}/approve` | Decide Source |
 | POST | `/api/v1/corpus/sources/{sid}/status` | Tangguhkan / aktifkan kembali / pensiunkan. RETIRED memerlukan hak D (hapus lunak) pada registri. |
 | POST | `/api/v1/corpus/sources/{sid}/submit` | Ajukan ulang sumber yang dikembalikan (setelah diperbaiki). |
 
@@ -144,6 +162,7 @@ _Dibangkitkan otomatis (`python -m app.api_docs`) dari kode. Spesifikasi lengkap
 | Metode | Path | Keterangan |
 |---|---|---|
 | GET | `/api/v1/compliance/executive/posture` | Posture |
+| GET | `/api/v1/compliance/executive/trend` | Tren bulanan dari data transaksi: temuan baru, asesmen sign-off, asesmen sign-off EFFECTIVE, dan |
 
 ## findings
 
@@ -176,6 +195,7 @@ _Dibangkitkan otomatis (`python -m app.api_docs`) dari kode. Spesifikasi lengkap
 
 | Metode | Path | Keterangan |
 |---|---|---|
+| POST | `/api/v1/compliance/owner/controls/{cid}/self-assessment` | Submit Self Assessment |
 | POST | `/api/v1/compliance/owner/findings/{fid}/plan` | Save Plan |
 | GET | `/api/v1/compliance/owner/workspace` | Workspace |
 
@@ -183,9 +203,11 @@ _Dibangkitkan otomatis (`python -m app.api_docs`) dari kode. Spesifikasi lengkap
 
 | Metode | Path | Keterangan |
 |---|---|---|
+| GET | `/api/v1/admin/jobs` | Admin Jobs |
+| POST | `/api/v1/admin/jobs/outbox/run` | Memicu worker terjadwal; tidak memproses job di dalam request HTTP. |
 | GET | `/api/v1/admin/users` | Admin List Users |
 | POST | `/api/v1/admin/users` | Admin Create User |
-| DELETE | `/api/v1/admin/users/{uid}` | D (soft): menonaktifkan akun. Baris tetap ada agar audit_event/approval yang menunjuknya tetap sah. |
+| DELETE | `/api/v1/admin/users/{uid}` | D (soft): menonaktifkan akun, melepaskan assignment aktif, dan mempertahankan seluruh rekam historis. |
 | PATCH | `/api/v1/admin/users/{uid}` | Admin Update User |
 | GET | `/api/v1/audit` | Audit Log |
 | GET | `/api/v1/audit/export` | Audit Export |
