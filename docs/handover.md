@@ -20,7 +20,7 @@ RCIP adalah aplikasi web yang menjaga rantai bukti kepatuhan sebagai relasi basi
 | Teknis | API documentation | `docs/api.md` + `docs/openapi.json` (dibangkitkan), Swagger `/docs` ✅ |
 | Teknis | AI/model documentation | `docs/ai_model.md` ✅ |
 | Teknis | Synthetic data & data dictionary | `seed/generate.py`, `docs/synthetic_data.md`, `docs/data_dictionary.md` ✅ |
-| Teknis | Automated tests | `tests/` — 182 test, CI `.github/workflows/ci.yml` ✅ |
+| Teknis | Automated tests | `tests/` — 183 test, CI `.github/workflows/ci.yml` ✅ |
 | Teknis | Deployment guide | `docs/deployment_guide.md` ✅ |
 | Bisnis | Functional Requirement Specification | RCIP-FRD-001 (dokumen tim) ✅ |
 | Bisnis | Technical Requirement Specification | RCIP-TRD-001 (dokumen tim) ✅ |
@@ -51,7 +51,7 @@ RCIP adalah aplikasi web yang menjaga rantai bukti kepatuhan sebagai relasi basi
 | Error handling | amplop RFC 7807 + `offending`, tanpa kebocoran stack trace |
 | Security controls | lihat checklist |
 | Privacy protection | data sintetis, aturan data AI |
-| Automated testing | 182 test + CI |
+| Automated testing | 183 test + CI |
 | Deployment documentation | `deployment_guide.md` |
 | User manual | `user_manual.md` |
 | Technical documentation | `architecture.md`, `ai_model.md`, `api.md`, `data_dictionary.md` |
@@ -78,7 +78,7 @@ RCIP adalah aplikasi web yang menjaga rantai bukti kepatuhan sebagai relasi basi
 
 ## 5. Hasil pengujian
 
-`pytest -q` → **182 passed**, dijalankan pada DB baru hasil migrasi + seed dan pada DB tim yang di-upgrade 015→018 (setelah integrasi peran Administrator, Auditor Internal, Eksekutif, dan Pemilik Kontrol). Alur UI diuji otomatis di browser (Playwright): ekstraksi → validasi → kontrol → bukti → asesmen → sign-off → remediasi → penutupan → laporan, serta reviu perubahan, keberlakuan, penjelasan AI, pembukaan kembali kewajiban, dan konfigurasi admin. `python -m seed.validate` → 15/15 invarian terpenuhi.
+`pytest -q` → **183 passed**, dijalankan pada DB baru hasil migrasi + seed dan pada DB tim yang di-upgrade 015→018 (setelah integrasi peran Administrator, Auditor Internal, Eksekutif, dan Pemilik Kontrol). Alur UI diuji otomatis di browser (Playwright): ekstraksi → validasi → kontrol → bukti → asesmen → sign-off → remediasi → penutupan → laporan, serta reviu perubahan, keberlakuan, penjelasan AI, pembukaan kembali kewajiban, dan konfigurasi admin. `python -m seed.validate` → 15/15 invarian terpenuhi.
 
 | Berkas test | Cakupan |
 |---|---|
@@ -88,7 +88,7 @@ RCIP adalah aplikasi web yang menjaga rantai bukti kepatuhan sebagai relasi basi
 | `test_findings_flow.py` | remediasi→penutupan, SoD penutupan, jendela severity, risk acceptance, asesmen & sign-off, laporan, audit, lingkup pemilik |
 | `test_governance.py` | titik 1 & 2, propagasi dampak, reopen, profil, konfigurasi, scan berkas, rate limit, correlation ID, relasi & taksonomi |
 | `test_sod_negative.py` | SM-13: 16 percobaan persetujuan diri |
-| `test_ai_evaluation.py` | recall diff, guardrail grounding, regresi ekstraktor |
+| `test_ai_evaluation.py` | recall diff, guardrail grounding, regresi ekstraktor, human override draf AI (suntingan tercatat di audit, keluaran mentah AI tetap ada) |
 | `test_synthetic_data.py` | generator reproducible & idempoten, validator, evaluasi copilot |
 | `test_rbac_matrix.py` | matriks izin per peran (FRD §4.2) |
 | `test_analyst.py`, `test_frd_alignment.py`, `test_renumber_status_manual.py`, `test_withdrawal_status.py` | sumber regulasi, URL asal & tanggal pengambilan, tarik versi, relasi, status dokumen, jalur manual kewajiban |

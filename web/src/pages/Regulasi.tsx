@@ -258,17 +258,37 @@ function UploadForm({ busy, onUpload }: { busy: boolean; onUpload: (f: File, url
   const today = new Date().toISOString().slice(0, 10);
   const [url, setUrl] = useState(""), [file, setFile] = useState<File | null>(null), [k, setK] = useState(0), [eff, setEff] = useState("");
   const [got, setGot] = useState(today);  // tanggal pengambilan: bawaan hari ini, boleh diubah ke tanggal unduh sebenarnya
-const okUrl = /^https?:\/\/\S+\.\S+/.test(url.trim());  // pemeriksaan ringan; server tetap memeriksa
+  const okUrl = /^https?:\/\/\S+\.\S+/.test(url.trim());  // pemeriksaan ringan; server tetap memeriksa
+  // status unggah: selama berkas diproses, tombol berubah menjadi "Mengunggah… n dtk" dan muncul keterangan proses
+  const [sending, setSending] = useState(false), [secs, setSecs] = useState(0);
+  useEffect(() => {
+    if (!sending) return;
+    setSecs(0);
+    const t = setInterval(() => setSecs(s => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [sending]);
+  const isPdf = !!file && file.name.toLowerCase().endsWith(".pdf");
   return <div className="form" style={{ marginTop: 10 }}>
+    <fieldset disabled={sending} style={{ border: 0, padding: 0, margin: 0, display: "grid", gap: "inherit" }}>
     <label className="field">URL asal dokumen (wajib)<input value={url} onChange={e => setUrl(e.target.value)} placeholder="https://www.ojk.go.id/id/regulasi/..." /></label>
         <label className="field">Tanggal berlaku versi ini (wajib)<input type="date" value={eff} onChange={e => setEff(e.target.value)} /></label>
         <label className="field">Tanggal pengambilan berkas (wajib)<input type="date" value={got} max={today} onChange={e => setGot(e.target.value)} /></label>       
     <label className="field">Berkas versi baru (.pdf/.txt)<input key={k} type="file" accept=".pdf,.txt" onChange={e => setFile(e.target.files?.[0] || null)} /></label>
-           <div><button className="btn sm primary" disabled={busy || !file || !okUrl || !eff || !got} onClick={async () => {
-      if (file && await onUpload(file, url, eff, got)) { setFile(null); setUrl(""); setEff(""); setGot(today); setK(x => x + 1); }
-    }}>Unggah versi</button>{url && !okUrl && <span className="small" style={{ color: "var(--red)", marginLeft: 8 }}>URL harus diawali http:// atau https://</span>}</div>
+    </fieldset>
+    <div><button className="btn sm primary" disabled={sending || busy || !file || !okUrl || !eff || !got} onClick={async () => {
+      if (!file) return;
+      setSending(true);
+      try {
+        if (await onUpload(file, url, eff, got)) { setFile(null); setUrl(""); setEff(""); setGot(today); setK(x => x + 1); }
+      } finally { setSending(false); }
+    }}>{sending ? <><span className="spinner" aria-hidden="true" /> Mengunggah… {secs} dtk</> : "Unggah versi"}</button>
+      {url && !okUrl && <span className="small" style={{ color: "var(--red)", marginLeft: 8 }}>URL harus diawali http:// atau https://</span>}</div>
+    {sending && <div className="notice warn" role="status" aria-live="polite"><span>
+      Berkas sedang diunggah dan dipecah per pasal{isPdf ? "; bila PDF hasil pindaian, teksnya dibaca lewat OCR dan bisa memakan waktu beberapa menit" : ""}.
+      Jangan tutup atau muat ulang halaman sampai muncul pesan berhasil atau gagal.</span></div>}
   </div>;
 }
+
 /** Perbaiki tanggal berlaku versi DRAF (mis. salah isi saat unggah). Versi terbit tidak bisa diubah. */
 function VersionDate({ v, busy, run }: { v: Doc["versions"][number]; busy: boolean; run: Run }) {
   const [dt, setDt] = useState(v.effective_date);

@@ -114,7 +114,7 @@ def extract(body: ExtractIn, db: Session = Depends(get_db),
     dv = db.get(DocumentVersion, pv.document_version_id)
     if dv.state != "PUBLISHED":
         raise AppError(409, "VERSION_NOT_PUBLISHED", "Ekstraksi hanya untuk versi yang sudah terbit")
-    # [7] FR-RKM-004 lapis kedua: AI tidak boleh menyusun kewajiban dari teks OCR yang belum diperiksa
+    # FR-RKM-004 lapis kedua: AI tidak boleh menyusun kewajiban dari teks OCR yang belum diperiksa
     # (normalnya tidak terjadi karena publikasi sudah diblokir; ini pengaman tambahan)
     if pv.low_confidence_text:
         raise AppError(422, "LOW_CONFIDENCE_TEXT_BLOCKED", "Teks pasal hasil OCR belum dikonfirmasi analis")
@@ -269,10 +269,15 @@ def validate(ob_id: str, body: ValidateIn, db: Session = Depends(get_db),
     if ob.low_confidence:
         ob.low_confidence_reviewed_by = user.id
     before = {"state": ob.state}
-    if body.plain_language_summary:
-        ob.plain_language_summary = body.plain_language_summary
+    after_extra = {}
+    new_summary = (body.plain_language_summary or "").strip()
+    if new_summary and new_summary != (ob.plain_language_summary or "").strip():
+        # human override: ringkasan draf AI disunting Pejabat → nilai sebelum & sesudah tercatat di jejak audit
+        before["plain_language_summary"] = ob.plain_language_summary
+        ob.plain_language_summary = new_summary
+        after_extra = {"plain_language_summary": new_summary, "summary_edited_by_human": True}
     ob.owner_id, ob.validator_id, ob.state = body.owner_id, user.id, ObligationState.PENDING_APPROVAL.value
-    audit(db, user.id, "OBLIGATION_VALIDATED", "obligation", ob.id, before=before, after={"state": ob.state})
+    audit(db, user.id, "OBLIGATION_VALIDATED", "obligation", ob.id, before=before, after={"state": ob.state, **after_extra})
     db.commit()
     return ResponseWrapper(data={"id": str(ob.id), "state": ob.state})
 

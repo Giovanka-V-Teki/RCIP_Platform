@@ -12,7 +12,7 @@ Dinyatakan terbuka sesuai TRD §15.4 agar tidak ada penguji atau pengguna yang m
 5. Diff: pasal yang hanya **dinomori ulang** dengan teks identik sudah dikenali sebagai `PROVISION_RENUMBERED` (FR-RCI-002 krit. 4). Belum ada: penanda pasangan ambigu `ALIGNMENT_UNCERTAIN`, peta penyelarasan manual (FR-RCI-002 b, krit. 5), penanda `PARSE_ARTEFACT_SUSPECTED` (versi OCR vs teks asli, E5.2), serta pasal yang nomornya bergeser sekaligus teksnya berubah. Indikasi material berbasis ambang kemiripan menghasilkan positif palsu pada perubahan redaksional (ditangani oleh reviu manusia).
 
 ### AI
-6. Ekstraktor tanpa LLM (`rule-based-v2`) berbasis pola: tidak memahami konteks, rujukan silang, atau lampiran; akurasi held-out 90% pada 10 kasus. Evaluasi LLM belum dijalankan (tidak ada API key di lingkungan pengembangan).
+6. Ekstraktor tanpa LLM (`rule-based-v2`) berbasis pola: tidak memahami konteks, rujukan silang, atau lampiran; akurasi held-out 10/10 pada set kecil (10 kasus), belum bermakna secara statistik. Evaluasi LLM belum dijalankan (tidak ada API key di lingkungan pengembangan).
 7. Klasifikasi semantik perubahan (AI_SUMMARISED) dan ringkasan dampak AI belum diimplementasikan; jenis semantik diisi analis.
 8. Copilot **retrieval-only**: tidak menyusun narasi, tidak memahami sinonim yang tidak berbagi kata dasar ("tindak lanjut" vs "menindaklanjuti"); promosi jawaban menjadi draf rekaman (PROMOTED_TO_RECORD) belum ada.
 9. Dataset evaluasi disusun oleh tim pengembang (risiko optimisme).
@@ -39,7 +39,7 @@ Dinyatakan terbuka sesuai TRD §15.4 agar tidak ada penguji atau pengguna yang m
 ### Rincian FRD di luar lingkup MVP (Proposal slide 29)
 Fungsi dasarnya tersedia dan memenuhi kriteria penerimaan Proposal slide 28; rincian FRD berikut belum diimplementasikan.
 
-25. **Skema kewajiban lengkap** (FR-AOM-005, §11.3): entitas yang diatur, kondisi pemicu, penerima laporan, dan materialitas belum menjadi field tersendiri; nilai asli keluaran AI belum disimpan terpisah dari hasil suntingan Pejabat. Jalur manual saat AI tidak tersedia (FR-AOM-004 d) sudah ada.
+25. **Skema kewajiban lengkap** (FR-AOM-005, §11.3): entitas yang diatur, kondisi pemicu, penerima laporan, dan materialitas belum menjadi field tersendiri; keluaran mentah AI tersimpan di `ai_call_log` dan suntingan ringkasan oleh Pejabat tercatat sebelum/sesudah di jejak audit, tetapi field asli AI belum disimpan sebagai kolom terpisah pada kewajiban. Jalur manual saat AI tidak tersedia (FR-AOM-004 d) sudah ada.
 26. **Risiko & kontrol** (FR-RCM-001/002): skor kemungkinan × dampak, jenis kontrol, tingkat otomasi, dan jenis bukti belum ada; risiko memakai satu tingkat keparahan.
 27. **Cakupan pemetaan** (FR-RCM-003): pemetaan kewajiban–kontrol belum mencatat cakupan FULL/PARTIAL/NONE beserta rasionalnya.
 28. **Persetujuan profil organisasi dan penetapan pemilik kontrol** (FR-AOM-001, FR-RCM-004) belum melalui persetujuan Manajer (maker-checker).

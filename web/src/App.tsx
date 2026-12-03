@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { Me, Role } from "./types";
-import { PasalText, ROLE_LABEL, canSeePageAny, rolesOf, fmtDate, homeRoute } from "./ui";
+import { BusyIndicator, PasalText, ROLE_LABEL, canSeePageAny, rolesOf, fmtDate, homeRoute } from "./ui";
 import { api, hasToken, setToken } from "./api";
 import { canDo } from "./permissions";
 import type { Ctx } from "./ui";
@@ -130,6 +130,7 @@ export default function App() {
       {canSeePageAny(rolesOf(me), page) && page === "cari" && <Cari ctx={ctx} kind={decodeURIComponent(param || "Semua")} q={decodeURIComponent(route.split("/").slice(2).join("/"))} />}
     </main>
     {/* Footer ringkas: nama aplikasi + program, rata tengah (lihat footer.site di styles.css) */}
+    <BusyIndicator />
     <footer className="site"><div className="wrap">
             <img className="brand-logo" src={BRAND_LOGO} alt="V-TEKI IT & Business Consulting" />
       <b>RCIP</b><p>Capstone V-TEKI × UKDW · Intelligence for the Real World</p>
@@ -153,9 +154,12 @@ const PERSONAS: [string, string][] = [["officer", "Pejabat Kepatuhan"], ["manage
 function Login({ onDone }: { onDone: (m: Me) => void }) {
   const [u, setU] = useState("officer"), [p, setP] = useState("officer123"), [err, setErr] = useState("");
   const [showPw, setShowPw] = useState(false);  // ikon mata: tampilkan/sembunyikan password
+  const [loggingIn, setLoggingIn] = useState(false);  // tombol Masuk menampilkan "Memproses…" selama menunggu server
   const go = async (e: FormEvent) => {
     e.preventDefault();
-            try { const r = await api("/auth/login", { body: { username: u, password: p } }); setToken(r.access_token); const m = { username: r.username, role: r.role, roles: r.roles, user_id: r.user_id }; sessionStorage.setItem("rcip_me", JSON.stringify(m)); onDone(m); } catch (e: any) { setErr(e.message); }
+    setLoggingIn(true); setErr("");
+    try { const r = await api("/auth/login", { body: { username: u, password: p } }); setToken(r.access_token); const m = { username: r.username, role: r.role, roles: r.roles, user_id: r.user_id }; sessionStorage.setItem("rcip_me", JSON.stringify(m)); onDone(m); } catch (e: any) { setErr(e.message); }
+    finally { setLoggingIn(false); }
   };
   return <div className="login-shell">
     <section className="login-art">
@@ -183,7 +187,7 @@ function Login({ onDone }: { onDone: (m: Me) => void }) {
             </svg>
           </button>
         </span></label>
-        <button className="btn primary" type="submit">Masuk</button>
+        <button className="btn primary" type="submit" disabled={loggingIn}>{loggingIn ? <><span className="spinner" aria-hidden="true" /> Memproses…</> : "Masuk"}</button>
         <div className="persona">{PERSONAS.map(([n, l]) => <button type="button" key={n} className={u === n ? "on" : ""} onClick={() => { setU(n); setP(`${n}123`); }}><b>{n}</b>{l}</button>)}</div>
         <p className="hint">Password akun demo: nama pengguna + 123 (mis. analyst123)</p>
       </form>

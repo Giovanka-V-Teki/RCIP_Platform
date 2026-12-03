@@ -9,7 +9,7 @@ export type Doc = { id: string; canonical_number: string; title_id: string; stat
   created_at?: string;
   // sumber asal dokumen (registri sumber, FR-RKM-001)
   source?: { id: string; name: string; status: string } | null;
-  // [9] extraction_method: "TEXT_LAYER" | "OCR" | "PLAIN_TEXT" (cara teks versi ini diperoleh)
+  // extraction_method: "TEXT_LAYER" | "OCR" | "PLAIN_TEXT" (cara teks versi ini diperoleh)
   // provenans versi: URL asal, nama & ukuran berkas, has_file = berkas asli tersimpan (bisa dibuka)
   versions: { id: string; version_number: number; state: string; effective_date: string; extraction_method?: string;
     origin_url?: string | null; file_name?: string | null; size_bytes?: number | null; has_file?: boolean;
