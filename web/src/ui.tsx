@@ -187,6 +187,13 @@ export function splitPasal(raw: string): Line[] {
   return lines;
 }
 
+/** Teks untuk kotak Koreksi: baris yang terpotong PDF/OCR digabung per butir/paragraf, sama seperti tampilan baca.
+ *  Butir (ayat/angka/huruf) tetap satu baris masing-masing; antarparagraf diberi baris kosong. */
+export function teksRapi(raw: string): string {
+  return splitPasal(raw).map((l, i) =>
+    l.mark ? "  ".repeat(l.depth) + `${l.mark} ${l.text}`.trim() : (i ? "\n" : "") + l.text).join("\n");
+}
+
 export function PasalText({ text, className = "" }: { text: string; className?: string }) {
   const lines = splitPasal(text);
   return <div className={`verbatim pasal ${className}`} lang="id">{lines.map((l, i) =>

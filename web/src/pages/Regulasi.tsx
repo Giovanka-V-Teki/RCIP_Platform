@@ -3,7 +3,7 @@ import { canDo } from "../permissions";
 import { ApiError, api, openFile } from "../api";
 import type { Doc, Source } from "../types";
 import type { Ctx } from "../ui";
-import  {INSTRUMENT_TYPES,Empty, Flow, PageHead, PasalText, Status, can, fmtDate, isWebUrl, useAction, useLoad } from "../ui";
+import  {INSTRUMENT_TYPES,Empty, Flow, PageHead, PasalText, Status, can, fmtDate, teksRapi, isWebUrl, useAction, useLoad } from "../ui";
 import { CitationPicker } from "../CitationPicker";
 import type { Cite } from "../CitationPicker";
 
@@ -212,13 +212,14 @@ function ProvItem({ p, draft, analyst, canExtract, busy, run, extract, onSaved }
       <span className="row">
                 {canExtract && <button className="btn sm" disabled={busy} onClick={() => extract(p.provision_version_id)}>Ekstrak kewajiban</button>}
                 {canExtract && !manual && <button className="btn sm ghost" disabled={busy} onClick={() => setManual(true)}>Susun manual</button>}
-        {draft && analyst && !edit && <button className="btn sm ghost" onClick={() => { setText(p.text); setEdit(true); }}>Koreksi teks</button>}
+                {draft && analyst && !edit && <button className="btn sm ghost" onClick={() => { setText(teksRapi(p.text)); setEdit(true); }}>Koreksi teks</button>}
         {draft && analyst && p.low_confidence_text && !edit && <button className="btn sm" disabled={busy} onClick={confirm}>Konfirmasi teks</button>}
       </span>
     </div>
     {/* mode koreksi: kotak teks + Simpan/Batal; mode baca: teks pasal rata kanan-kiri */}
     {edit ? <div className="form" style={{ marginTop: 8 }}>
       <textarea rows={Math.min(14, Math.max(4, text.split("\n").length + 1))} value={text} onChange={e => setText(e.target.value)} />
+      <p className="small muted" style={{ margin: 0 }}>Baris yang terpotong dari PDF sudah digabung per paragraf/butir. Periksa kembali dengan PDF aslinya sebelum menyimpan.</p>
       <div className="row">
         <button className="btn primary sm" disabled={busy || !text.trim()} onClick={save}>Simpan koreksi</button>
         <button className="btn sm ghost" onClick={() => setEdit(false)}>Batal</button>
