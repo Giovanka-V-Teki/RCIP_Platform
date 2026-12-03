@@ -392,6 +392,13 @@ footer.site b { font-family: var(--heading); }
 .login-form input { font-size: 16px; padding: 11px 12px; }
 .login-form .btn.primary { font-size: 16px; padding: 12px 16px; }
 .login-form .persona { gap: 8px; }
+/* kolom password + ikon mata untuk menampilkan/menyembunyikan password */
+.pw-wrap { position: relative; display: block; margin-top: 5px; }
+.pw-wrap input { display: block; width: 100%; padding-right: 44px; font-weight: 400; }
+.pw-eye { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); display: flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); cursor: pointer; }
+.pw-eye:hover { background: #eef1f6; color: var(--ink); }
+.pw-eye:focus-visible { outline: 2px solid #2453c7; outline-offset: 1px; }
 .login-form .persona button { font-size: 14.5px; padding: 9px 12px; }
 .login-form .persona b { font-size: 14.5px; }
 

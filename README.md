@@ -15,7 +15,7 @@ docker compose exec api python -m seed.run          # data minimal; ATAU di DB k
 docker compose exec api pytest -q
 cd web && npm install && npm run dev                 # http://localhost:5173 · API http://localhost:8000/docs
 ```
-Login: `analyst` · `officer` · `owner` · `legal` · `manager` · `auditor` · `executive` · `admin` — password `demo1234`.
+Login: `analyst` · `officer` · `owner` · `legal` · `manager` · `auditor` · `executive` · `admin` — password = nama pengguna + `123` (mis. `analyst123`, `admin123`). DB lama: `python -m seed.demo_passwords`.
 
 ## Memperbarui instalasi yang sudah berjalan (data dipertahankan)
 ```bash

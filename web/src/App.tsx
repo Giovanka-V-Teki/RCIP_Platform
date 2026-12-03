@@ -151,7 +151,8 @@ const PERSONAS: [string, string][] = [["officer", "Pejabat Kepatuhan"], ["manage
   ["analyst", "Analis Regulasi"], ["auditor", "Auditor Internal"], ["legal", "Peninjau Hukum"], ["executive", "Eksekutif"], ["admin", "Administrator"]];
 
 function Login({ onDone }: { onDone: (m: Me) => void }) {
-  const [u, setU] = useState("officer"), [p, setP] = useState("demo1234"), [err, setErr] = useState("");
+  const [u, setU] = useState("officer"), [p, setP] = useState("officer123"), [err, setErr] = useState("");
+  const [showPw, setShowPw] = useState(false);  // ikon mata: tampilkan/sembunyikan password
   const go = async (e: FormEvent) => {
     e.preventDefault();
             try { const r = await api("/auth/login", { body: { username: u, password: p } }); setToken(r.access_token); const m = { username: r.username, role: r.role, roles: r.roles, user_id: r.user_id }; sessionStorage.setItem("rcip_me", JSON.stringify(m)); onDone(m); } catch (e: any) { setErr(e.message); }
@@ -172,10 +173,19 @@ function Login({ onDone }: { onDone: (m: Me) => void }) {
         <p className="muted small" style={{ margin: 0 }}>Pilih akun demo di bawah. Setiap peran memiliki menu dan aksi yang berbeda.</p>
         {err && <div className="notice error">{err}</div>}
         <label className="field">Username<input value={u} onChange={e => setU(e.target.value)} autoComplete="username" /></label>
-        <label className="field">Password<input type="password" value={p} onChange={e => setP(e.target.value)} autoComplete="current-password" /></label>
+                <label className="field">Password<span className="pw-wrap">
+          <input type={showPw ? "text" : "password"} value={p} onChange={e => setP(e.target.value)} autoComplete="current-password" />
+          <button type="button" className="pw-eye" onClick={() => setShowPw(s => !s)}
+            aria-label={showPw ? "Sembunyikan password" : "Tampilkan password"} title={showPw ? "Sembunyikan password" : "Tampilkan password"}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />
+              {showPw && <line x1="3" y1="3" x2="21" y2="21" />}
+            </svg>
+          </button>
+        </span></label>
         <button className="btn primary" type="submit">Masuk</button>
-        <div className="persona">{PERSONAS.map(([n, l]) => <button type="button" key={n} className={u === n ? "on" : ""} onClick={() => { setU(n); setP("demo1234"); }}><b>{n}</b>{l}</button>)}</div>
-        <p className="hint">Password semua akun demo: demo1234</p>
+        <div className="persona">{PERSONAS.map(([n, l]) => <button type="button" key={n} className={u === n ? "on" : ""} onClick={() => { setU(n); setP(`${n}123`); }}><b>{n}</b>{l}</button>)}</div>
+        <p className="hint">Password akun demo: nama pengguna + 123 (mis. analyst123)</p>
       </form>
     </section>
   </div>;

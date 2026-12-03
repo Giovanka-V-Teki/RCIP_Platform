@@ -104,7 +104,7 @@ docs/           seluruh deliverable dokumen
 
 ## 7. Akun demo
 
-`analyst`, `officer`, `officer2`, `owner`, `owner_it`, `owner_ops`, `owner_fin`, `legal`, `manager`, `manager2`, `auditor`, `executive`, `admin` — password `demo1234` (akun `*2` dan `owner_*` hanya ada di dataset hasil generator).
+`analyst`, `officer`, `officer2`, `owner`, `owner_it`, `owner_ops`, `owner_fin`, `legal`, `manager`, `manager2`, `auditor`, `executive`, `admin` — password = nama pengguna + `123` (mis. `analyst123`, `officer2123`) (akun `*2` dan `owner_*` hanya ada di dataset hasil generator).
 
 ## 8. Pemeliharaan
 

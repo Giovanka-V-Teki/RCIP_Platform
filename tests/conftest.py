@@ -64,6 +64,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from app.main import app  # noqa: E402
 from app.shared.database import SessionLocal  # noqa: E402
+from seed.demo_passwords import demo_password  # noqa: E402
 
 @pytest.fixture()
 def db():
@@ -84,7 +85,7 @@ def client():
 
 
 def login(client, username):
-    r = client.post("/api/v1/auth/login", json={"username": username, "password": "demo1234"})
+    r = client.post("/api/v1/auth/login", json={"username": username, "password": demo_password(username)})
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['data']['access_token']}"}
 
