@@ -9,32 +9,35 @@ Konvensi: semua ID UUID v4; waktu `timestamptz` (UTC); tanggal hukum `date`. Kol
 | `compliance.applicability_decision` | Keputusan keberlakuan W7 (titik kendali #2) dengan sitasi & snapshot profil. | 21 |
 | `compliance.assessment` | Kesimpulan efektivitas desain & operasional; sign-off (titik kendali #4). | 22 |
 | `compliance.compliance_report` | Laporan W14; ISSUED imutabel (trigger), penerbit ≠ pembangkit (titik kendali #6). | 2 |
-| `compliance.control` | Kontrol mitigasi beserta pemiliknya. | 38 |
+| `compliance.control` | Kontrol mitigasi beserta pemiliknya. | 36 |
+| `compliance.control_self_assessment` | Self-assessment Pemilik Kontrol (desain & operasional: YES/PARTIAL/NO); masukan bagi Pejabat, bukan sign-off. | 0 |
 | `compliance.evidence` | Bukti kontrol / bukti penutupan tindakan; ACCEPTED imutabel (trigger). | 62 |
-| `compliance.finding` | Temuan W12 dengan severity, pemilik, target, penutupan (titik kendali #5). | 18 |
-| `compliance.legal_position` | Posisi hukum Peninjau Hukum (berversi) atas eskalasi perubahan, keberlakuan, atau kewajiban. | 0 |
-| `compliance.legal_position_citation` | Pasal yang disitasi posisi hukum, menunjuk versi pasal tertentu (provision_version). | 0 |
+| `compliance.finding` | Temuan W12 dengan severity, pemilik, target, penutupan (titik kendali #5). | 15 |
+| `compliance.legal_position` | Posisi hukum Peninjau Hukum (berversi) atas eskalasi perubahan, keberlakuan, atau kewajiban. | 3 |
+| `compliance.legal_position_citation` | Pasal yang disitasi posisi hukum, menunjuk versi pasal tertentu (provision_version). | 2 |
 | `compliance.obligation` | Kewajiban terstruktur; AI_DRAFT tidak pernah dihitung/dipetakan (ditegakkan DB). | 48 |
 | `compliance.obligation_control_map` | Pemetaan banyak-ke-banyak kewajiban ↔ kontrol (trigger memblokir draf AI). | 36 |
 | `compliance.organisation_profile` | Profil organisasi sintetis berversi; dasar keputusan keberlakuan. | 1 |
 | `compliance.remediation_action` | Tindakan remediasi dengan tenggat asli + riwayat perpanjangan. | 12 |
 | `compliance.risk` | Risiko ketidakpatuhan per kewajiban. | 36 |
-| `corpus.change` | Perubahan per ketentuan + status reviu W5 (titik kendali #1) dan permukaan dampak. | 8 |
+| `corpus.change` | Perubahan per ketentuan + status reviu W5 (titik kendali #1) dan permukaan dampak. | 10 |
 | `corpus.change_set` | Perbandingan dua versi dokumen. | 7 |
-| `corpus.document` | Identitas peraturan (nomor kanonik unik) dan status keberlakuannya. | 35 |
+| `corpus.document` | Identitas peraturan (nomor kanonik unik) dan status keberlakuannya. | 38 |
 | `corpus.document_version` | Versi imutabel sebuah dokumen setelah PUBLISHED (trigger). | 41 |
-| `corpus.provision` | Identitas ketentuan (Pasal) lintas versi. | 133 |
-| `corpus.provision_version` | Teks ketentuan pada versi tertentu; target semua sitasi; imutabel bila versinya terbit. | 193 |
-| `corpus.regulatory_source` | Otoritas/portal asal dokumen (OJK, BI, JDIH). | 4 |
-| `corpus.relationship` | Silsilah antardokumen (mengubah/mencabut/merujuk) dengan sitasi penetap. | 1 |
-| `corpus.taxonomy_label` | Label taksonomi terkendali (tema, populasi) — saran aturan dikonfirmasi manusia. | 40 |
-| `platform.ai_call_log` | Setiap panggilan AI: templat+versi, model, prompt, respons mentah, validasi skema, grounding. | 87 |
-| `platform.app_user` | Akun pengguna dan perannya (8 persona + tambahan sintetis). Password PBKDF2. | 14 |
-| `platform.approval` | Keputusan maker-checker pada 6 titik kendali; append-only; snapshot status objek. | 172 |
-| `platform.audit_event` | Jejak audit append-only (trigger menolak UPDATE/DELETE). Setiap transisi status. | 747 |
+| `corpus.provision` | Identitas ketentuan (Pasal) lintas versi. | 165 |
+| `corpus.provision_version` | Teks ketentuan pada versi tertentu; target semua sitasi; imutabel bila versinya terbit. | 192 |
+| `corpus.regulatory_source` | Otoritas/portal asal dokumen (OJK, BI, JDIH). | 3 |
+| `corpus.relationship` | Silsilah antardokumen (mengubah/mencabut/merujuk) dengan sitasi penetap. | 5 |
+| `corpus.taxonomy_label` | Label taksonomi terkendali (tema, populasi) — saran aturan dikonfirmasi manusia. | 41 |
+| `corpus.taxonomy_rule` | Aturan kata kunci → label taksonomi yang dikelola Administrator Sistem; dipakai untuk saran label. | 22 |
+| `corpus.version_withdrawal` | Permintaan tarik versi terbit (alasan wajib) dan keputusan Manajer; disetujui → versi WITHDRAWN. | 0 |
+| `platform.ai_call_log` | Setiap panggilan AI: templat+versi, model, prompt, respons mentah, validasi skema, grounding. | 55 |
+| `platform.app_user` | Akun pengguna dan perannya (8 persona + tambahan sintetis); multi-peran di kolom roles. Password PBKDF2. | 13 |
+| `platform.approval` | Keputusan maker-checker pada 6 titik kendali; append-only; snapshot status objek. | 94 |
+| `platform.audit_event` | Jejak audit append-only (trigger menolak UPDATE/DELETE). Setiap transisi status. | 186 |
 | `platform.config` | Parameter runtime teraudit (FR-GOV-007) dengan batas min/maks. | 10 |
 | `platform.copilot_review` | Permintaan tinjauan manusia atas jawaban copilot berkeyakinan rendah (FR-COP-005). | 0 |
-| `platform.outbox` | Event domain (transactional outbox) untuk pemrosesan asinkron oleh worker. | 2 |
+| `platform.outbox` | Event domain (transactional outbox) untuk pemrosesan asinkron oleh worker. | 0 |
 
 ## `compliance.applicability_decision`
 
@@ -137,6 +140,24 @@ Kontrol mitigasi beserta pemiliknya.
 | `title` | text | tidak |  |  |
 | `owner_id` | uuid | ya | FK → `platform.app_user` |  |
 | `source_changed` | boolean | tidak |  | Default: `false`. |
+
+## `compliance.control_self_assessment`
+
+Self-assessment Pemilik Kontrol (desain & operasional: YES/PARTIAL/NO); masukan bagi Pejabat, bukan sign-off.
+
+| Kolom | Tipe | Null | Kunci | Keterangan |
+|---|---|---|---|---|
+| `id` | uuid | tidak | PK |  |
+| `control_id` | uuid | tidak | FK → `compliance.control` |  |
+| `design_answer` | text | tidak |  |  |
+| `operating_answer` | text | tidak |  |  |
+| `comment` | text | ya |  |  |
+| `submitted_by` | uuid | tidak | FK → `platform.app_user` |  |
+| `submitted_at` | timestamp with time zone | tidak |  | Default: `now()`. |
+
+Aturan (CHECK):
+- `control_self_assessment_design_answer_check`: `CHECK ((design_answer = ANY (ARRAY['YES'::text, 'PARTIAL'::text, 'NO'::text])))`
+- `control_self_assessment_operating_answer_check`: `CHECK ((operating_answer = ANY (ARRAY['YES'::text, 'PARTIAL'::text, 'NO'::text])))`
 
 ## `compliance.evidence`
 
@@ -374,6 +395,8 @@ Perbandingan dua versi dokumen.
 | `new_version_id` | uuid | tidak | FK → `corpus.document_version` |  |
 | `created_at` | timestamp with time zone | tidak |  | Default: `now()`. |
 | `created_by` | uuid | ya | FK → `platform.app_user` |  |
+| `trigger_type` | text | tidak |  | Default: `'MANUAL'::text`. |
+| `is_cross_document` | boolean | tidak |  | Default: `false`. |
 
 ## `corpus.document`
 
@@ -393,9 +416,16 @@ Identitas peraturan (nomor kanonik unik) dan status keberlakuannya.
 | `enacted_date` | date | ya |  |  |
 | `promulgated_date` | date | ya |  |  |
 | `gazette_ref` | text | ya |  |  |
+| `status_basis` | text | ya |  |  |
+| `status_justification` | text | ya |  |  |
+| `transitional_note` | text | ya |  |  |
+| `status_changed_by` | uuid | ya | FK → `platform.app_user` |  |
+| `status_changed_at` | timestamp with time zone | ya |  |  |
 
 Aturan (CHECK):
 - `ck_document_year`: `CHECK (((year IS NULL) OR ((year >= 1945) AND (year <= 2100))))`
+- `ck_status_basis`: `CHECK (((status_basis IS NULL) OR (status_basis = ANY (ARRAY['RELATIONSHIP'::text, 'DATE'::text, 'MANUAL_OVERRIDE'::text]))))`
+- `ck_transition_note`: `CHECK (((status <> 'SUPERSEDED_WITH_TRANSITION'::text) OR (COALESCE(TRIM(BOTH FROM transitional_note), ''::text) <> ''::text)))`
 
 ## `corpus.document_version`
 
@@ -418,6 +448,7 @@ Versi imutabel sebuah dokumen setelah PUBLISHED (trigger).
 | `mime_type` | text | ya |  |  |
 | `size_bytes` | bigint | ya |  |  |
 | `uploaded_by` | uuid | ya | FK → `platform.app_user` |  |
+| `retrieved_at` | timestamp with time zone | tidak |  | Default: `now()`. |
 
 Aturan (CHECK):
 - `ck_dv_extraction_method`: `CHECK ((extraction_method = ANY (ARRAY['TEXT_LAYER'::text, 'OCR'::text, 'PLAIN_TEXT'::text])))`
@@ -505,8 +536,10 @@ Silsilah antardokumen (mengubah/mencabut/merujuk) dengan sitasi penetap.
 | `legal_reviewer_id` | uuid | ya | FK → `platform.app_user` |  |
 | `reject_reason` | text | ya |  | Alasan penolakan relasi oleh Manajer Kepatuhan. |
 | `rejected_by` | uuid | ya | FK → `platform.app_user` |  |
+| `affected_provisions` | jsonb | tidak |  | Default: `'[]'::jsonb`. |
 
 Aturan (CHECK):
+- `ck_partial_needs_scope`: `CHECK (((state <> 'CONFIRMED'::text) OR (relation_type <> 'PARTIALLY_REVOKES'::text) OR (jsonb_array_length(affected_provisions) > 0))) NOT VALID`
 - `ck_relationship_not_self`: `CHECK ((source_document_id <> target_document_id))`
 - `relationship_relation_type_check`: `CHECK ((relation_type = ANY (ARRAY['AMENDS'::text, 'REVOKES'::text, 'PARTIALLY_REVOKES'::text, 'SUPERSEDES'::text, 'REFERS_TO'::text, 'IMPLEMENTS'::text])))`
 - `relationship_state_check`: `CHECK ((state = ANY (ARRAY['PROPOSED'::text, 'REVISION_REQUESTED'::text, 'CONFIRMED'::text, 'REJECTED'::text])))`
@@ -530,6 +563,45 @@ Label taksonomi terkendali (tema, populasi) — saran aturan dikonfirmasi manusi
 Aturan (CHECK):
 - `taxonomy_label_dimension_check`: `CHECK ((dimension = ANY (ARRAY['THEME'::text, 'POPULATION'::text, 'OBLIGATION_CHARACTER'::text, 'MATERIALITY'::text])))`
 - `taxonomy_label_state_check`: `CHECK ((state = ANY (ARRAY['SUGGESTED'::text, 'CONFIRMED'::text, 'REMOVED'::text])))`
+
+## `corpus.taxonomy_rule`
+
+Aturan kata kunci → label taksonomi yang dikelola Administrator Sistem; dipakai untuk saran label.
+
+| Kolom | Tipe | Null | Kunci | Keterangan |
+|---|---|---|---|---|
+| `id` | uuid | tidak | PK |  |
+| `dimension` | text | tidak |  |  |
+| `keyword` | text | tidak |  |  |
+| `value` | text | tidak |  |  |
+| `is_active` | boolean | tidak |  | Default: `true`. |
+| `created_by` | uuid | ya | FK → `platform.app_user` |  |
+| `created_at` | timestamp with time zone | tidak |  | Default: `now()`. |
+| `updated_at` | timestamp with time zone | tidak |  | Default: `now()`. |
+
+Aturan (CHECK):
+- `taxonomy_rule_dimension_check`: `CHECK ((dimension = ANY (ARRAY['THEME'::text, 'POPULATION'::text])))`
+
+## `corpus.version_withdrawal`
+
+Permintaan tarik versi terbit (alasan wajib) dan keputusan Manajer; disetujui → versi WITHDRAWN.
+
+| Kolom | Tipe | Null | Kunci | Keterangan |
+|---|---|---|---|---|
+| `id` | uuid | tidak | PK |  |
+| `document_version_id` | uuid | tidak | FK → `corpus.document_version` |  |
+| `reason` | text | tidak |  |  |
+| `state` | text | tidak |  | Status siklus hidup (kosakata tertutup, lihat CHECK). Default: `'PENDING'::text`. |
+| `requested_by` | uuid | tidak | FK → `platform.app_user` |  |
+| `requested_at` | timestamp with time zone | tidak |  | Default: `now()`. |
+| `decided_by` | uuid | ya | FK → `platform.app_user` |  |
+| `decided_at` | timestamp with time zone | ya |  |  |
+| `decision_reason` | text | ya |  |  |
+| `impact` | jsonb | tidak |  | Daftar objek hilir yang ditandai saat perubahan material dikonfirmasi. Default: `'{}'::jsonb`. |
+
+Aturan (CHECK):
+- `ck_withdrawal_checker_differs`: `CHECK (((decided_by IS NULL) OR (decided_by <> requested_by)))`
+- `version_withdrawal_state_check`: `CHECK ((state = ANY (ARRAY['PENDING'::text, 'APPROVED'::text, 'REJECTED'::text])))`
 
 ## `platform.ai_call_log`
 
@@ -555,7 +627,7 @@ Trigger:
 
 ## `platform.app_user`
 
-Akun pengguna dan perannya (8 persona + tambahan sintetis). Password PBKDF2.
+Akun pengguna dan perannya (8 persona + tambahan sintetis); multi-peran di kolom roles. Password PBKDF2.
 
 | Kolom | Tipe | Null | Kunci | Keterangan |
 |---|---|---|---|---|
@@ -566,6 +638,7 @@ Akun pengguna dan perannya (8 persona + tambahan sintetis). Password PBKDF2.
 | `role` | text | tidak |  |  |
 | `created_at` | timestamp with time zone | tidak |  | Default: `now()`. |
 | `is_active` | boolean | tidak |  | Default: `true`. |
+| `roles` | jsonb | tidak |  | Default: `'[]'::jsonb`. |
 
 ## `platform.approval`
 

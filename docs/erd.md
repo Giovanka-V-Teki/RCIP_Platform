@@ -55,6 +55,15 @@ erDiagram
         uuid owner_id FK
         boolean source_changed
     }
+    compliance__control_self_assessment {
+        uuid id PK
+        uuid control_id FK
+        text design_answer
+        text operating_answer
+        text comment
+        uuid submitted_by FK
+        timestamp_with_time_zone submitted_at
+    }
     compliance__evidence {
         uuid id PK
         uuid control_id FK
@@ -163,6 +172,8 @@ erDiagram
         uuid new_version_id FK
         timestamp_with_time_zone created_at
         uuid created_by FK
+        text trigger_type
+        boolean is_cross_document
     }
     corpus__document {
         uuid id PK
@@ -250,6 +261,28 @@ erDiagram
         uuid decided_by FK
         timestamp_with_time_zone created_at
     }
+    corpus__taxonomy_rule {
+        uuid id PK
+        text dimension
+        text keyword
+        text value
+        boolean is_active
+        uuid created_by FK
+        timestamp_with_time_zone created_at
+        timestamp_with_time_zone updated_at
+    }
+    corpus__version_withdrawal {
+        uuid id PK
+        uuid document_version_id FK
+        text reason
+        text state
+        uuid requested_by FK
+        timestamp_with_time_zone requested_at
+        uuid decided_by FK
+        timestamp_with_time_zone decided_at
+        text decision_reason
+        jsonb impact
+    }
     platform__ai_call_log {
         uuid id PK
         text template_name
@@ -272,6 +305,7 @@ erDiagram
         text role
         timestamp_with_time_zone created_at
         boolean is_active
+        jsonb roles
     }
     platform__approval {
         uuid id PK
@@ -336,6 +370,7 @@ erDiagram
     compliance__control ||--o{ compliance__assessment : "control_id"
     compliance__compliance_report ||--o{ compliance__compliance_report : "superseded_by"
     compliance__risk ||--o{ compliance__control : "risk_id"
+    compliance__control ||--o{ compliance__control_self_assessment : "control_id"
     compliance__control ||--o{ compliance__evidence : "control_id"
     compliance__remediation_action ||--o{ compliance__evidence : "remediation_action_id"
     compliance__assessment ||--o{ compliance__finding : "assessment_id"
@@ -367,6 +402,7 @@ erDiagram
     corpus__document ||--o{ corpus__relationship : "source_document_id"
     corpus__document ||--o{ corpus__relationship : "target_document_id"
     corpus__document ||--o{ corpus__taxonomy_label : "document_id"
+    corpus__document_version ||--o{ corpus__version_withdrawal : "document_version_id"
     platform__ai_call_log ||--o{ platform__copilot_review : "interaction_id"
 ```
 

@@ -232,7 +232,7 @@
           "platform"
         ],
         "summary": "Admin Delete User",
-        "description": "D (soft): menonaktifkan akun. Baris tetap ada agar audit_event/approval yang menunjuknya tetap sah.",
+        "description": "D (soft): menonaktifkan akun, melepaskan assignment aktif, dan mempertahankan seluruh rekam historis.",
         "operationId": "admin_delete_user_api_v1_admin_users__uid__delete",
         "security": [
           {
@@ -247,6 +247,15 @@
             "schema": {
               "type": "string",
               "title": "Uid"
+            }
+          },
+          {
+            "name": "justification",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Justification"
             }
           }
         ],
@@ -272,6 +281,59 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/admin/jobs": {
+      "get": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Admin Jobs",
+        "operationId": "admin_jobs_api_v1_admin_jobs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_dict_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/jobs/outbox/run": {
+      "post": {
+        "tags": [
+          "platform"
+        ],
+        "summary": "Admin Run Outbox",
+        "description": "Memicu worker terjadwal; tidak memproses job di dalam request HTTP.",
+        "operationId": "admin_run_outbox_api_v1_admin_jobs_outbox_run_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_dict_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/audit": {
@@ -1672,6 +1734,64 @@
         }
       }
     },
+    "/api/v1/corpus/versions/{version_id}/origin-url": {
+      "patch": {
+        "tags": [
+          "corpus"
+        ],
+        "summary": "Fill Origin Url",
+        "description": "Lengkapi URL asal versi lama yang belum tercatat. Sekali terisi URL http(s), URL dikunci.",
+        "operationId": "fill_origin_url_api_v1_corpus_versions__version_id__origin_url_patch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "version_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Version Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OriginUrlIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_dict_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/corpus/changes": {
       "post": {
         "tags": [
@@ -1724,7 +1844,7 @@
           "corpus"
         ],
         "summary": "Withdraw Version",
-        "description": "Versi terbit ditarik (WITHDRAWN), bukan dihapus: tidak lagi dipakai pencarian/copilot/ekstraksi,\ntetapi teks dan jejaknya tetap tersimpan. Diblokir bila masih ada kewajiban yang menyitasinya.",
+        "description": "FRD transisi PUBLISHED → WITHDRAWN: Analis MENGAJUKAN penarikan (alasan wajib); versi baru ditarik setelah\nManajer Kepatuhan menyetujui. Teks tidak berubah; objek hilir ditandai saat disetujui (TRD CF-01).",
         "operationId": "withdraw_version_api_v1_corpus_versions__version_id__withdraw_post",
         "security": [
           {
@@ -1748,6 +1868,177 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/WithdrawRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_dict_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/corpus/withdrawals": {
+      "get": {
+        "tags": [
+          "corpus"
+        ],
+        "summary": "List Withdrawals",
+        "description": "Daftar permintaan tarik versi (bawaan semua; ?state=PENDING untuk antrian Manajer).",
+        "operationId": "list_withdrawals_api_v1_corpus_withdrawals_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_list_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/corpus/withdrawals/{wid}/decision": {
+      "post": {
+        "tags": [
+          "corpus"
+        ],
+        "summary": "Decide Withdrawal",
+        "description": "Manajer Kepatuhan memutuskan penarikan (maker-checker: bukan pengaju). Disetujui → versi WITHDRAWN dan\nobjek hilir ditandai REVIEW_REQUIRED; ditolak → alasan wajib, versi tetap terbit.",
+        "operationId": "decide_withdrawal_api_v1_corpus_withdrawals__wid__decision_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "wid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Wid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawalDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_dict_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/corpus/documents/{doc_id}/status": {
+      "post": {
+        "tags": [
+          "corpus"
+        ],
+        "summary": "Override Status",
+        "description": "FR-RKM-010 (b): Analis menetapkan status berbeda dari usulan sistem dengan justifikasi wajib.\nDicatat sebagai MANUAL_OVERRIDE (audit STATUS_OVERRIDE_RECORDED) sehingga terbedakan dari status turunan.",
+        "operationId": "override_status_api_v1_corpus_documents__doc_id__status_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatusOverrideIn"
               }
             }
           }
@@ -1894,13 +2185,13 @@
         }
       }
     },
-    "/api/v1/corpus/sources/{sid}/decision": {
+    "/api/v1/corpus/sources/{sid}/approve": {
       "post": {
         "tags": [
           "corpus-sources"
         ],
         "summary": "Decide Source",
-        "operationId": "decide_source_api_v1_corpus_sources__sid__decision_post",
+        "operationId": "decide_source_api_v1_corpus_sources__sid__approve_post",
         "security": [
           {
             "HTTPBearer": []
@@ -2519,7 +2810,7 @@
           "corpus-review"
         ],
         "summary": "Confirm Relationship",
-        "description": "Konfirmasi relasi mengubah status dokumen (mis. REVOKED) → persetujuan Manajer Kepatuhan (baris\n'Perubahan status dokumen': Analis C/R/U, Manajer R/A). Pengonfirmasi tidak boleh sama dengan pengusul.",
+        "description": "Konfirmasi relasi mengubah status dokumen.",
         "operationId": "confirm_relationship_api_v1_corpus_relationships__rid__confirm_post",
         "security": [
           {
@@ -3046,6 +3337,164 @@
         }
       }
     },
+    "/api/v1/corpus/taxonomy/overview": {
+      "get": {
+        "tags": [
+          "corpus-review"
+        ],
+        "summary": "Taxonomy Overview",
+        "description": "Vocabulary terkendali, aturan klasifikasi, dan daftar label lintas dokumen.",
+        "operationId": "taxonomy_overview_api_v1_corpus_taxonomy_overview_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_dict_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/corpus/taxonomy/rules": {
+      "post": {
+        "tags": [
+          "corpus-review"
+        ],
+        "summary": "Create Rule",
+        "operationId": "create_rule_api_v1_corpus_taxonomy_rules_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_dict_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/corpus/taxonomy/rules/{rid}": {
+      "post": {
+        "tags": [
+          "corpus-review"
+        ],
+        "summary": "Update Rule",
+        "operationId": "update_rule_api_v1_corpus_taxonomy_rules__rid__post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RuleUpdateIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_dict_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/compliance/profiles": {
       "get": {
         "tags": [
@@ -3128,6 +3577,53 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ExtractIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_dict_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/compliance/obligations/manual": {
+      "post": {
+        "tags": [
+          "compliance"
+        ],
+        "summary": "Create Manual Obligation",
+        "description": "FR-AOM-004 (d) & krit. 5: Pejabat Kepatuhan menyusun kewajiban sendiri (tanpa AI), lalu kewajiban itu\nmelewati jalur validasi penuh (Validasi → Persetujuan Manajer). Syaratnya sama dengan ekstraksi AI.",
+        "operationId": "create_manual_obligation_api_v1_compliance_obligations_manual_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualObligationIn"
               }
             }
           },
@@ -5848,6 +6344,55 @@
         ]
       }
     },
+    "/api/v1/compliance/executive/trend": {
+      "get": {
+        "tags": [
+          "executive"
+        ],
+        "summary": "Trend",
+        "description": "Tren bulanan dari data transaksi: temuan baru, asesmen sign-off, asesmen sign-off EFFECTIVE, dan\npersentase kewajiban aktif yang kontrolnya EFFECTIVE per akhir bulan (tanpa tabel snapshot baru).",
+        "operationId": "trend_api_v1_compliance_executive_trend_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "months",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 6,
+              "title": "Months"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_dict_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/compliance/owner/workspace": {
       "get": {
         "tags": [
@@ -5907,6 +6452,489 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_dict_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/compliance/owner/controls/{cid}/self-assessment": {
+      "post": {
+        "tags": [
+          "owner"
+        ],
+        "summary": "Submit Self Assessment",
+        "operationId": "submit_self_assessment_api_v1_compliance_owner_controls__cid__self_assessment_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Cid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SelfAssessIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_dict_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/compliance/auditor/completeness": {
+      "get": {
+        "tags": [
+          "auditor"
+        ],
+        "summary": "Completeness",
+        "operationId": "completeness_api_v1_compliance_auditor_completeness_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_dict_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/compliance/auditor/overview": {
+      "get": {
+        "tags": [
+          "auditor"
+        ],
+        "summary": "Overview",
+        "operationId": "overview_api_v1_compliance_auditor_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_dict_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/compliance/auditor/evidence": {
+      "get": {
+        "tags": [
+          "auditor"
+        ],
+        "summary": "List Evidence",
+        "operationId": "list_evidence_api_v1_compliance_auditor_evidence_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "name": "control_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Control Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_list_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/compliance/auditor/evidence/{eid}/verify": {
+      "post": {
+        "tags": [
+          "auditor"
+        ],
+        "summary": "Verify Evidence",
+        "description": "Hitung ulang SHA-256 berkas tersimpan dan bandingkan dengan hash saat unggah.",
+        "operationId": "verify_evidence_api_v1_compliance_auditor_evidence__eid__verify_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "eid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Eid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_dict_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/compliance/auditor/trace/provision/{pv_id}": {
+      "get": {
+        "tags": [
+          "auditor"
+        ],
+        "summary": "Trace From Provision",
+        "description": "Arah maju: pasal -> kewajiban -> persetujuan -> kontrol -> asesmen -> bukti -> temuan.",
+        "operationId": "trace_from_provision_api_v1_compliance_auditor_trace_provision__pv_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pv_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Pv Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_dict_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/compliance/auditor/trace/report/{rid}": {
+      "get": {
+        "tags": [
+          "auditor"
+        ],
+        "summary": "Trace From Report",
+        "description": "Arah mundur: butir laporan -> sitasi -> versi dokumen terbit; menandai butir yang tidak lagi terresolusi.",
+        "operationId": "trace_from_report_api_v1_compliance_auditor_trace_report__rid__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Rid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_dict_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/compliance/auditor/reports": {
+      "get": {
+        "tags": [
+          "auditor"
+        ],
+        "summary": "Reports For Audit",
+        "operationId": "reports_for_audit_api_v1_compliance_auditor_reports_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_list_"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/compliance/auditor/ai-logs": {
+      "get": {
+        "tags": [
+          "auditor"
+        ],
+        "summary": "Audit Ai Logs",
+        "description": "Inspeksi log panggilan AI, validasi skema, grounding sitasi, dan tinjauan manusia (PDF hal. 18 & 21).",
+        "operationId": "audit_ai_logs_api_v1_compliance_auditor_ai_logs_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "only_flagged",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Only Flagged"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResponseWrapper_list_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/compliance/auditor/governance-logs": {
+      "get": {
+        "tags": [
+          "auditor"
+        ],
+        "summary": "Governance Logs",
+        "description": "Riwayat persetujuan maker-checker & log aktivitas/akses dokumen terkini (PDF hal. 24).",
+        "operationId": "governance_logs_api_v1_compliance_auditor_governance_logs_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -6321,6 +7349,18 @@
           "origin_url": {
             "type": "string",
             "title": "Origin Url"
+          },
+          "retrieved_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieved At"
           }
         },
         "type": "object",
@@ -7017,6 +8057,44 @@
               }
             ],
             "title": "Target Closure Date"
+          },
+          "root_cause": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Root Cause"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation"
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "HIGH",
+                  "MEDIUM",
+                  "LOW"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority"
           }
         },
         "type": "object",
@@ -7098,6 +8176,77 @@
         ],
         "title": "LoginRequest"
       },
+      "ManualObligationIn": {
+        "properties": {
+          "provision_version_id": {
+            "type": "string",
+            "title": "Provision Version Id"
+          },
+          "profile_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Id"
+          },
+          "plain_language_summary": {
+            "type": "string",
+            "title": "Plain Language Summary",
+            "default": ""
+          },
+          "required_actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Required Actions",
+            "default": []
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frequency"
+          },
+          "deadline_expression": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline Expression"
+          },
+          "required_evidence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Evidence"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provision_version_id"
+        ],
+        "title": "ManualObligationIn",
+        "description": "FR-AOM-004 (d): jalur manual (tanpa AI) — selalu tersedia, terutama saat layanan AI tidak tersedia."
+      },
       "OperatingResult": {
         "type": "string",
         "enum": [
@@ -7108,6 +8257,19 @@
           "NOT_APPLICABLE"
         ],
         "title": "OperatingResult"
+      },
+      "OriginUrlIn": {
+        "properties": {
+          "origin_url": {
+            "type": "string",
+            "title": "Origin Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "origin_url"
+        ],
+        "title": "OriginUrlIn"
       },
       "PlanIn": {
         "properties": {
@@ -7312,6 +8474,14 @@
               }
             ],
             "title": "Note"
+          },
+          "affected_provision_version_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Affected Provision Version Ids",
+            "default": []
           }
         },
         "type": "object",
@@ -7356,6 +8526,20 @@
               }
             ],
             "title": "Note"
+          },
+          "affected_provision_version_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Affected Provision Version Ids"
           }
         },
         "type": "object",
@@ -7693,6 +8877,98 @@
         ],
         "title": "RiskIn"
       },
+      "RuleIn": {
+        "properties": {
+          "dimension": {
+            "type": "string",
+            "title": "Dimension"
+          },
+          "keyword": {
+            "type": "string",
+            "title": "Keyword"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          },
+          "justification": {
+            "type": "string",
+            "title": "Justification"
+          }
+        },
+        "type": "object",
+        "required": [
+          "dimension",
+          "keyword",
+          "value",
+          "justification"
+        ],
+        "title": "RuleIn"
+      },
+      "RuleUpdateIn": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "is_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Active"
+          },
+          "justification": {
+            "type": "string",
+            "title": "Justification"
+          }
+        },
+        "type": "object",
+        "required": [
+          "justification"
+        ],
+        "title": "RuleUpdateIn"
+      },
+      "SelfAssessIn": {
+        "properties": {
+          "design_answer": {
+            "type": "string",
+            "title": "Design Answer"
+          },
+          "operating_answer": {
+            "type": "string",
+            "title": "Operating Answer"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "design_answer",
+          "operating_answer"
+        ],
+        "title": "SelfAssessIn"
+      },
       "Severity": {
         "type": "string",
         "enum": [
@@ -7820,6 +9096,35 @@
         ],
         "title": "StatusChange"
       },
+      "StatusOverrideIn": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "justification": {
+            "type": "string",
+            "title": "Justification",
+            "default": ""
+          },
+          "transitional_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transitional Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "StatusOverrideIn"
+      },
       "SuggestIn": {
         "properties": {
           "version_id": {
@@ -7859,16 +9164,41 @@
             "title": "Password"
           },
           "role": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Role"
+          },
+          "roles": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roles"
+          },
+          "justification": {
+            "type": "string",
+            "title": "Justification",
+            "default": "Pembuatan akun baru"
           }
         },
         "type": "object",
         "required": [
           "username",
           "email",
-          "password",
-          "role"
+          "password"
         ],
         "title": "UserCreateIn"
       },
@@ -7907,6 +9237,20 @@
             ],
             "title": "Role"
           },
+          "roles": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Roles"
+          },
           "is_active": {
             "anyOf": [
               {
@@ -7917,6 +9261,17 @@
               }
             ],
             "title": "Is Active"
+          },
+          "justification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Justification"
           }
         },
         "type": "object",
@@ -8071,6 +9426,30 @@
         ],
         "title": "WithdrawRequest",
         "description": "Isi body untuk tarik versi: alasan wajib (dicatat di jejak audit)."
+      },
+      "WithdrawalDecision": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "title": "Outcome"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "title": "WithdrawalDecision"
       },
       "app__compliance__findings__NoteIn": {
         "properties": {

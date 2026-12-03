@@ -6,7 +6,7 @@ Durasi ±20 menit. Persiapan: database demo dari `python -m seed.generate --seed
 
 | # | Akun | Langkah | Yang ditunjukkan |
 |---|---|---|---|
-| 1 | `executive` | Beranda | Postur sebagai kalimat (pembilang/penyebut), draf AI tidak dihitung, kesenjangan bersitasi, tenggat & keterlambatan |
+| 1 | `executive` | Beranda | Postur kepatuhan, draf AI tidak dihitung, temuan kritis & gap material bersitasi pasal, tren bulanan |
 | 2 | `analyst` | Pusat Regulasi → Korpus | 30 dokumen (OJK/BI/JDIH), label taksonomi, relasi pencabutan POJK S-12/2024 → S-09/2016 |
 | 3 | `analyst` | Perubahan → SEOJK S-29/2022 v1→v2 | Diff per kata (uji penetrasi 1→2 kali), indikasi material ≠ keputusan; validasi materialitas + alasan |
 | 3a | `legal` | Antrian hukum → **Buka** perubahan yang dieskalasi analis → isi posisi hukum + pilih pasal sitasi → **Kirim** | Posisi hukum wajib bersitasi dan berversi (tabel `legal_position`); Peninjau Hukum tidak dapat memvalidasi atau menyetujui |
@@ -17,14 +17,14 @@ Durasi ±20 menit. Persiapan: database demo dari `python -m seed.generate --seed
 | 7 | `officer` | Korpus → Ekstrak Pasal 15 → Kewajiban | Draf AI, "Mengapa AI mengusulkan ini?" (frasa disorot, model, grounding), keyakinan rendah wajib dikonfirmasi |
 | 8 | `manager` | Kewajiban → Setujui | **Titik kendali 3** |
 | 9 | `officer` | Kewajiban → tab Perlu ditinjau | Kewajiban dari pasal yang berubah material; buka kembali & arahkan sitasi ke versi baru |
-| 10 | `owner` → `officer` | Risiko & kontrol | Unggah bukti; Pejabat menerima dengan rasional (bukti jadi imutabel); asesmen desain vs operasional → temuan otomatis |
+| 10 | `owner` → `officer` | Kontrol saya → Risiko & kontrol | Pemilik mengunggah bukti dan mengisi self-assessment; Pejabat menerima bukti dengan rasional (bukti jadi imutabel); asesmen desain vs operasional → temuan otomatis |
 | 11 | `manager` | Asesmen & sign-off | **Titik kendali 4** |
 | 12 | `owner` → `officer` → `owner` | Temuan & Remediasi | Tindakan, perpanjangan (tanggal asli tetap), bukti penutupan, ajukan penutupan |
 | 13 | `manager` | Temuan → validasi | **Titik kendali 5**; tunjukkan temuan yang tindakannya dimiliki manajer → `SOD_VIOLATION`; risiko diterima ≠ terselesaikan |
 | 14 | `officer` → `manager` | Laporan | Draf 10 bagian (kutipan pasal verbatim, penafian berisi angka korpus) → **titik kendali 6** → laporan lama otomatis Digantikan |
-| 15 | `auditor` | Jejak audit | Saring per objek/aksi/aktor, sebelum/sesudah, correlation ID, ekspor CSV; auditor tidak punya tombol aksi |
+| 15 | `auditor` | Ruang auditor | Telusuri laporan → pasal sumber dan pasal → temuan; **Verifikasi hash** bukti; **Jalankan pemeriksaan** kelengkapan jejak audit; log AI; ekspor CSV tersamarkan; auditor tidak punya tombol aksi |
 | 16 | semua | Tanya regulasi | Pertanyaan bersumber (bersitasi) vs "tarif pajak penghasilan" → INSUFFICIENT_BASIS |
-| 17 | `admin` | Administrasi | Ubah SLA reviu dengan justifikasi → muncul di jejak audit; tidak ada saklar untuk mematikan audit/SoD |
+| 17 | `admin` | Administrasi | Ubah SLA reviu dengan justifikasi → muncul di jejak audit; coba beri `auditor` peran Pejabat Kepatuhan → ditolak `SOD_ROLE_CONFLICT`; tidak ada saklar untuk mematikan audit/SoD |
 
 ## Bukti pendukung yang disiapkan
 - `pytest -q` hijau (tunjukkan jumlah test), `python -m seed.validate` → semua invarian terpenuhi.
