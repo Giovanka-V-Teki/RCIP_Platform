@@ -6,14 +6,33 @@ import { canDo } from "./permissions";
 export type Notify = (kind: "ok" | "error", text: string) => void;
 export type Ctx = { me: Me; notify: Notify; go: (route: string) => void; openCite: (pvId: string) => void };
 
+// Indikator proses global: aksi yang berjalan lebih dari 0,5 detik menampilkan "Sedang memproses…",
+// agar pengguna tidak mengira tombolnya belum terpencet atau aplikasinya error.
+let pendingActions = 0;
+const pendingListeners = new Set<(n: number) => void>();
+function changePending(delta: number) {
+  pendingActions = Math.max(0, pendingActions + delta);
+  pendingListeners.forEach(l => l(pendingActions));
+}
+export function BusyIndicator() {
+  const [n, setN] = useState(pendingActions), [show, setShow] = useState(false);
+  useEffect(() => { pendingListeners.add(setN); return () => { pendingListeners.delete(setN); }; }, []);
+  useEffect(() => {
+    if (!n) { setShow(false); return; }
+    const t = setTimeout(() => setShow(true), 500);
+    return () => clearTimeout(t);
+  }, [n > 0]);
+  return show ? <div className="busy-pill" role="status" aria-live="polite"><span className="spinner" aria-hidden="true" />Sedang memproses… mohon tunggu</div> : null;
+}
+
 /** Menjalankan aksi API: menampilkan pesan sukses/gagal lalu memuat ulang data. */
 export function useAction(notify: Notify, after?: () => void) {
   const [busy, setBusy] = useState(false);
   const run = useCallback(async (fn: () => Promise<unknown>, okText?: string) => {
-    setBusy(true);
+    setBusy(true); changePending(1);
     try { await fn(); if (okText) notify("ok", okText); after?.(); return true; }
     catch (e) { notify("error", (e as Error).message); return false; }
-    finally { setBusy(false); }
+    finally { setBusy(false); changePending(-1); }
   }, [notify, after]);
   return { run, busy };
 }
