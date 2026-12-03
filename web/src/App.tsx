@@ -20,7 +20,7 @@ import { Copilot } from "./pages/Copilot";
 import { Cari } from "./pages/Cari";
 import { Keberlakuan } from "./pages/Keberlakuan";
 import { Admin } from "./pages/Admin";
-import { Sumber } from "./pages/Sumber";  // [A19] halaman registri sumber regulasi
+import { Sumber } from "./pages/Sumber";  // halaman registri sumber regulasi
 import { AntrianLegal } from "./pages/AntrianLegal";
 import { Auditor } from "./pages/Auditor";
 
@@ -138,7 +138,7 @@ export default function App() {
       <div className="crumbs">{cite.document.issuer} · {cite.document.title_id}</div>
       <h2>{cite.document.canonical_number} — {cite.number_label}</h2>
       <p className="muted small">Versi {cite.document_version.version_number} ({cite.document_version.state}), berlaku {fmtDate(cite.document_version.effective_date)} · jalur {cite.hierarchical_path}</p>
-      <PasalText text={cite.text} />{/* [A8] teks pasal per ayat/huruf */}
+      <PasalText text={cite.text} />{/* teks pasal per ayat/huruf */}
       <button className="btn primary" onClick={() => setCite(null)} autoFocus>Tutup</button>
     </div></div>}
   </>;

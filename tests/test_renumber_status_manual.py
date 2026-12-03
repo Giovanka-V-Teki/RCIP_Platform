@@ -1,4 +1,4 @@
-"""Paket C (migrasi 015): FR-RCI-002 krit. 4 pasal dinomori ulang · FR-AOM-004 (d) jalur manual kewajiban saat AI
+"""Migrasi 015: FR-RCI-002 krit. 4 pasal dinomori ulang · FR-AOM-004 (d) jalur manual kewajiban saat AI
 tidak tersedia · FR-RKM-010 dasar status dokumen (RELATIONSHIP/DATE/MANUAL_OVERRIDE) dan override berjustifikasi."""
 import uuid
 from datetime import date

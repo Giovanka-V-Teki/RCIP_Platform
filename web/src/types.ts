@@ -7,10 +7,10 @@ export type Doc = { id: string; canonical_number: string; title_id: string; stat
     year?: number | null; enacted_date?: string | null; promulgated_date?: string | null; gazette_ref?: string | null;
   labels?: { dimension: string; value: string; state: string }[];
   created_at?: string;
-  // [A1] sumber asal dokumen (registri sumber, FR-RKM-001)
+  // sumber asal dokumen (registri sumber, FR-RKM-001)
   source?: { id: string; name: string; status: string } | null;
   // [9] extraction_method: "TEXT_LAYER" | "OCR" | "PLAIN_TEXT" (cara teks versi ini diperoleh)
-  // [A2] provenans versi: URL asal, nama & ukuran berkas, has_file = berkas asli tersimpan (bisa dibuka)
+  // provenans versi: URL asal, nama & ukuran berkas, has_file = berkas asli tersimpan (bisa dibuka)
   versions: { id: string; version_number: number; state: string; effective_date: string; extraction_method?: string;
     origin_url?: string | null; file_name?: string | null; size_bytes?: number | null; has_file?: boolean;
     // BR-RKM-002-1 tanggal pengambilan; permintaan tarik versi yang menunggu Manajer (FRD PUBLISHED → WITHDRAWN)
@@ -24,11 +24,11 @@ export type Doc = { id: string; canonical_number: string; title_id: string; stat
   status_changed_at?: string | null };
 export type Withdrawal = { id: string; version_id: string; state: string; reason: string; requested_by_id: string;
   requested_by?: string | null; requested_at?: string | null; decision_reason?: string | null };
-// [A3] satu sumber regulasi pada registri (GET /corpus/sources)
+// satu sumber regulasi pada registri (GET /corpus/sources)
   export type Source = { id: string; name: string; category: string; issuer_name: string; base_url: string; url_allow_list: string[];
   status: string; permitted_use_statement?: string | null; citation_requirement_text?: string | null; created_by?: string | null;
   submitted_by?: string | null; approved_by?: string | null; approved_at?: string | null; return_reason?: string | null; documents: number };
-// [A4] satu interaksi copilot (log FR-COP-004) beserta tinjauannya (FR-COP-005)
+// satu interaksi copilot (log FR-COP-004) beserta tinjauannya (FR-COP-005)
 export type CopilotReview = { id: string; state: "PENDING" | "COMPLETED"; requested_by?: string | null; requested_at?: string | null;
   request_note?: string | null; reviewer?: string | null; verdict?: "CONFIRMED" | "CORRECTED" | "REJECTED" | null;
   corrected_text?: string | null; reviewed_at?: string | null };

@@ -1,4 +1,4 @@
-# [8] FILE BARU — tes otomatis fitur OCR; dijalankan bersama tes lain lewat `pytest -q`
+# Tes otomatis fitur OCR; dijalankan bersama tes lain lewat `pytest -q`
 """FR-RKM-004: PDF hasil pindaian dibaca lewat OCR, pasalnya ditandai, dan publikasi diblokir sampai analis
 mengonfirmasi atau mengoreksi teksnya."""
 import shutil

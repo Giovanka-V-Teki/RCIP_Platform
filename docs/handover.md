@@ -91,7 +91,7 @@ RCIP adalah aplikasi web yang menjaga rantai bukti kepatuhan sebagai relasi basi
 | `test_ai_evaluation.py` | recall diff, guardrail grounding, regresi ekstraktor |
 | `test_synthetic_data.py` | generator reproducible & idempoten, validator, evaluasi copilot |
 | `test_rbac_matrix.py` | matriks izin per peran (FRD §4.2) |
-| `test_analyst.py`, `test_frd_alignment.py`, `test_paket_c.py`, `test_withdrawal_status.py` | sumber regulasi, URL asal & tanggal pengambilan, tarik versi, relasi, status dokumen, jalur manual kewajiban |
+| `test_analyst.py`, `test_frd_alignment.py`, `test_renumber_status_manual.py`, `test_withdrawal_status.py` | sumber regulasi, URL asal & tanggal pengambilan, tarik versi, relasi, status dokumen, jalur manual kewajiban |
 | `test_executive_owner.py` | Beranda eksekutif (postur, tren) dan Kontrol saya (ringkasan, self-assessment) |
 | `test_auditor_role.py` | ruang auditor: ketertelusuran dua arah, verifikasi hash bukti, kelengkapan jejak audit, hanya-baca |
 | `test_admin_taxonomy.py`, `test_masking.py` | aturan taksonomi oleh Administrator; penyamaran data di ekspor audit |
