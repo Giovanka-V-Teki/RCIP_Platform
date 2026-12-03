@@ -41,7 +41,7 @@ alembic upgrade head && python -m seed.generate --seed 42 --anchor 2026-10-27 &&
 | Asesmen | ±22 | SIGNED_OFF, PENDING_SIGNOFF, CONCLUDED; sebagian tidak/sebagian efektif |
 | Temuan | 15 | semua status W12; ≥3 CLOSED, 1 dibuka kembali (SM-08) |
 | Laporan | 2 | satu SUPERSEDED (terbit), satu DRAFT |
-| Pengguna | 13 | 8 persona + `owner_it`, `owner_ops`, `owner_fin`, `officer2`, `manager2` (password `demo1234`) |
+| Pengguna | 13 | 8 persona + `owner_it`, `owner_ops`, `owner_fin`, `officer2`, `manager2` (password = nama pengguna + `123`, mis. `owner_it123`) |
 
 Angka pasti dicetak generator dan `seed.validate`.
 

@@ -1,6 +1,6 @@
 # Skenario Demonstrasi Akhir (Gate G6)
 
-Durasi ±20 menit. Persiapan: database demo dari `python -m seed.generate --seed 42` (lihat `synthetic_data.md`), API + frontend berjalan, satu jendela browser per akun atau gunakan tombol Keluar. Password semua akun `demo1234`.
+Durasi ±20 menit. Persiapan: database demo dari `python -m seed.generate --seed 42` (lihat `synthetic_data.md`), API + frontend berjalan, satu jendela browser per akun atau gunakan tombol Keluar. Password tiap akun = nama pengguna + `123` (mis. `analyst123`, `manager123`).
 
 **Pesan utama:** setiap angka dan setiap kewajiban dapat ditelusuri mundur sampai pasal pada versi peraturan yang melahirkannya — dan tidak ada satu orang pun yang dapat menyetujui pekerjaannya sendiri.
 
