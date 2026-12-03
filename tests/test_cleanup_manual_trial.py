@@ -12,7 +12,7 @@ from app.corpus import sync
 from seed import cleanup_test_data
 from tests.conftest import ORIGIN, P, login
 
-RETRIEVED = "2026-01-15"  # tanggal pengambilan (wajib setelah paket penyesuaian FRD; diabaikan sebelum itu)
+RETRIEVED = "2026-01-15"  # tanggal pengambilan (wajib sejak penyesuaian FRD; diabaikan sebelum itu)
 
 
 def test_manual_trial_document_is_purged_with_audit_trail(client, db, tmp_path, monkeypatch, capsys):

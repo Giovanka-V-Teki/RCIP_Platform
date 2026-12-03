@@ -1,6 +1,6 @@
 import hashlib
 import uuid
-from dataclasses import dataclass, field  # [5a] untuk class Extraction (wadah hasil ekstraksi)
+from dataclasses import dataclass, field  # untuk class Extraction (wadah hasil ekstraksi)
 from datetime import date
 
 import pymupdf  # PyMuPDF
@@ -17,7 +17,7 @@ from app.shared.schemas import (CitationResolveResponse, DocumentDetailDTO, Docu
 from app.shared.vocabularies import ChangeType, DocumentStatus, ProvisionType, VersionState
 
 
-# ---------------- [5b] OCR (FR-RKM-004) ----------------
+# ---------------- OCR (FR-RKM-004) ----------------
 # Halaman dengan karakter di bawah ambang ini dianggap gambar hasil pindaian → dibaca ulang lewat OCR
 MIN_CHARS_PER_PAGE = 50
 # Coba bahasa Indonesia + Inggris dulu; bila paket bahasa "ind" tidak terpasang, pakai Inggris saja
@@ -79,7 +79,7 @@ def _extract_pdf_pages(doc) -> Extraction:
 
 
 # Pintu masuk ekstraksi: memvalidasi berkas (kosong, bukan PDF, rusak, atau berpassword ditolak), lalu membaca PDF atau TXT dan mengembalikan objek Extraction.
-def extract_text(filename: str, data: bytes) -> Extraction:  # [5b] sekarang mengembalikan Extraction, bukan str
+def extract_text(filename: str, data: bytes) -> Extraction:  # mengembalikan Extraction (teks, cara memperoleh, halaman OCR)
     suffix = (
         filename.lower().rsplit(".", 1)[-1]
         if "." in filename else ""
@@ -117,7 +117,7 @@ def extract_text(filename: str, data: bytes) -> Extraction:  # [5b] sekarang men
                         "PDF dilindungi kata sandi."
                     )
 
-                # [5c] Mengekstrak teks per halaman; halaman pindaian dibaca lewat OCR
+                # Mengekstrak teks per halaman; halaman pindaian dibaca lewat OCR
                 return _extract_pdf_pages(doc)
 
         except AppError:
@@ -134,7 +134,7 @@ def extract_text(filename: str, data: bytes) -> Extraction:  # [5b] sekarang men
     # Membaca file TXT
     if suffix == "txt":
         try:
-            # [5d] berkas .txt tidak perlu OCR; dibungkus Extraction agar bentuk hasilnya sama dengan PDF
+            # berkas .txt tidak perlu OCR; dibungkus Extraction agar bentuk hasilnya sama dengan PDF
             return Extraction(text=data.decode("utf-8-sig"), method="PLAIN_TEXT")
 
         except UnicodeDecodeError as exc:
@@ -172,7 +172,7 @@ def persist_segments(
     db: Session,
     dv: DocumentVersion,
     segments: list[Segment],
-    low_confidence: bool = False  # [5e] True bila teks berasal dari OCR → wajib dikonfirmasi analis
+    low_confidence: bool = False  # True bila teks berasal dari OCR → wajib dikonfirmasi analis
 ) -> int:
 
     # 1. Kelompokkan segmen berdasarkan provision_key
@@ -243,7 +243,7 @@ def persist_segments(
                 sequence=seq,
                 text=combined_text,
                 segmentation_confidence=item["confidence"],
-                low_confidence_text=low_confidence  # [5f] tanda OCR disimpan per pasal
+                low_confidence_text=low_confidence  # tanda OCR disimpan per pasal
             )
         )
 
@@ -256,7 +256,7 @@ def persist_segments(
 # Hasilnya versi baru berstatus SEGMENTED_DRAFT yang masih bisa dikoreksi analis.
 def ingest_version(db: Session, document: Document, filename: str, data: bytes, effective_date: date,
                    origin_url: str, object_key: str, retrieved_at=None) -> tuple[DocumentVersion, int]:
-    # [5g] ex.text = teks mentah, ex.method = cara memperoleh, ex.ocr_pages = halaman OCR
+    # ex.text = teks mentah, ex.method = cara memperoleh, ex.ocr_pages = halaman OCR
     ex = extract_text(filename, data)
     segments = segment_text(ex.text)  # pecah teks menjadi pasal-pasal
     if not segments:
@@ -267,13 +267,13 @@ def ingest_version(db: Session, document: Document, filename: str, data: bytes, 
     dv = DocumentVersion(document_id=document.id, version_number=next_no, sha256=hashlib.sha256(data).hexdigest(),
                          origin_url=origin_url, canonical_text_ref=object_key, effective_date=effective_date,
                          state=VersionState.PARSING.value,
-                         extraction_method=ex.method,  # [5g] disimpan agar UI & auditor tahu teks ini dari OCR atau bukan
+                         extraction_method=ex.method,  # disimpan agar UI & auditor tahu teks ini dari OCR atau bukan
                          ocr_pages=ex.ocr_pages)
     if retrieved_at is not None:  # BR-RKM-002-1: tanggal pengambilan dari sumber
         dv.retrieved_at = retrieved_at
     db.add(dv)
     db.flush()
-    # [5g] bila ada halaman OCR, semua pasal versi ini ditandai "perlu konfirmasi analis"
+    # bila ada halaman OCR, semua pasal versi ini ditandai "perlu konfirmasi analis"
     n = persist_segments(db, dv, segments, low_confidence=bool(ex.ocr_pages))
     dv.state = VersionState.SEGMENTED_DRAFT.value
     return dv, n
@@ -284,7 +284,7 @@ def ingest_version(db: Session, document: Document, filename: str, data: bytes, 
 def publish_version(db: Session, dv: DocumentVersion) -> None:
     if dv.state not in (VersionState.SEGMENTED_DRAFT.value, VersionState.UNDER_CORRECTION.value):
         raise AppError(409, "INVALID_STATE", f"Versi berstatus {dv.state} tidak dapat dipublikasikan")
-    # [5h] FR-RKM-004: teks hasil OCR wajib dikonfirmasi/dikoreksi analis sebelum versi dibekukan
+    # FR-RKM-004: teks hasil OCR wajib dikonfirmasi/dikoreksi analis sebelum versi dibekukan
     # hitung pasal versi ini yang masih bertanda low_confidence_text = true
     pending = db.scalar(select(func.count()).select_from(ProvisionVersion).where(
         ProvisionVersion.document_version_id == dv.id, ProvisionVersion.low_confidence_text.is_(True)))

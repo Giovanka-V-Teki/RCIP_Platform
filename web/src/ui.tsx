@@ -89,10 +89,9 @@ const ACTION: Record<string, [string, string]> = {
   report_issue: ["report_issue", "A"], audit_read: ["audit_trail", "R"], evidence_download: ["evidence_access", "R"],
   applicability_create: ["applicability", "C"], profile_update: ["org_profile", "U"],
   user_admin_read: ["user_admin", "R"], user_admin_write: ["user_admin", "C"], config_read: ["system_config", "R"],
-  // [A7] registri sumber: daftarkan/ajukan = C (Analis, Admin); setujui, tangguhkan, pensiunkan = D (hanya Administrator,
-  //      sama dengan penjagaan server yang mempersempit U ke Administrator)
+  // registri sumber: daftarkan/ajukan = C (Analis, Admin); setujui/tolak = A (Manajer Kepatuhan); pensiunkan = D (Administrator)
   source_write: ["source_registry", "C"], source_approve: ["source_registry", "A"],
-  // [A7] putusan tinjauan jawaban copilot = Promosi keluaran copilot (Analis, Pejabat, Peninjau Hukum)
+  // putusan tinjauan jawaban copilot = Promosi keluaran copilot (Analis, Pejabat, Peninjau Hukum)
   copilot_review: ["copilot_promote", "C"],
 };
 export const can = (role: Role, action: string): boolean => {
@@ -107,12 +106,12 @@ const PAGE_READ: Record<string, [string, string][]> = {
   keberlakuan: [["applicability", "R"]], kewajiban: [["obligation", "R"]], kontrol: [["control_library", "R"]],
   asesmen: [["assessment_conclusion", "R"]], temuan: [["finding", "R"]], laporan: [["report_published", "R"]],
   audit: [["audit_trail", "R"]], admin: [["system_config", "R"], ["user_admin", "R"]],
-  sumber: [["source_registry", "R"]],  // [A19] halaman Sumber regulasi
+  sumber: [["source_registry", "R"]],  // halaman Sumber regulasi
   "kontrol-saya": [["control_library", "R"]],
   "antrian-hukum": [["change_review", "R"]],
   auditor: [["audit_trail", "R"]],
 };
-/** [A18] log interaksi copilot: Promosi keluaran copilot (R) atau Jejak audit (R) — sama dengan server */
+/** log interaksi copilot: Promosi keluaran copilot (R) atau Jejak audit (R) — sama dengan server */
 export const canReadCopilotLog = (role: Role) => canDo(role, "copilot_promote", "R") || canDo(role, "audit_trail", "R");
 /** Halaman yang hanya untuk peran tertentu. */
 const ONLY_ROLE: Record<string, Role[]> = { "kontrol-saya": ["BUSINESS_CONTROL_OWNER"], "antrian-hukum": ["LEGAL_REVIEWER"] };
@@ -144,7 +143,7 @@ export function ImpactIcon({ level }: { level: "high" | "medium" | "low" }) {
 }
 
 // ------------------------------------------------------------------------------------------------------
-// [A8] Tampilan teks pasal: ayat (1), angka 1., huruf a. masing-masing di baris sendiri, menjorok sesuai tingkatnya.
+// Tampilan teks pasal: ayat (1), angka 1., huruf a. masing-masing di baris sendiri, menjorok sesuai tingkatnya.
 // Teks asli di database TIDAK diubah; ini hanya cara menampilkan.
 // ------------------------------------------------------------------------------------------------------
 // Penanda butir di AWAL baris: "(1)" ayat · "1." / "1)" angka · "a." / "a)" huruf

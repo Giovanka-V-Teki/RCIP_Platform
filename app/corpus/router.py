@@ -176,7 +176,7 @@ def list_documents(db: Session = Depends(get_db),
                     "source": {"id": str(src.id), "name": src.name, "status": src.status} if src else None,
                     "versions": [{"id": str(v.id), "version_number": v.version_number, "state": v.state,
                                   "effective_date": str(v.effective_date),
-                                  # [6a] cara teks versi diperoleh → UI menampilkan "teks via OCR"
+                                  # cara teks versi diperoleh → UI menampilkan "teks via OCR"
                                   "extraction_method": v.extraction_method,
                                   # provenans (FR-RKM-002): asal & berkas aslinya
                                   "origin_url": v.origin_url, "file_name": v.file_name,
@@ -312,10 +312,10 @@ async def upload_version(
         "VERSION_INGESTED",
         "document_version",
         dv.id,
-        after={"provisions": n, "method": dv.extraction_method,  # [6b] catat juga cara teks diperoleh
+        after={"provisions": n, "method": dv.extraction_method,  # catat juga cara teks diperoleh
                "origin_url": origin_url, "file": filename, "sha256": digest, "size_bytes": len(data)}
     )
-    # [6b] FR-RKM-004: catat di jejak audit bahwa OCR dipakai dan di halaman mana
+    # FR-RKM-004: catat di jejak audit bahwa OCR dipakai dan di halaman mana
     if dv.ocr_pages:
         audit(db, user.id, "OCR_INVOKED", "document_version", dv.id, after={"pages": dv.ocr_pages})
 
@@ -329,7 +329,7 @@ async def upload_version(
             "version_number": dv.version_number,
             "provisions_created": n,
             "state": dv.state,
-            "extraction_method": dv.extraction_method,  # [6c] dipakai UI untuk menampilkan notifikasi OCR
+            "extraction_method": dv.extraction_method,  # dipakai UI untuk menampilkan notifikasi OCR
             "ocr_pages": dv.ocr_pages,
             # URL asal di luar awalan yang diizinkan sumber → diterima, tetapi UI memberi peringatan
             "origin_outside_source": not url_allowed(source, origin_url)
@@ -411,7 +411,7 @@ def list_provisions(version_id: str, db: Session = Depends(get_db),
                                   "path": p.hierarchical_path, "text": pv.text,
                                   "confidence": float(pv.segmentation_confidence),
                                   "corrected_by_human": pv.corrected_by_human,
-                                  "low_confidence_text": pv.low_confidence_text  # [6d] true → badge "Teks OCR" di UI
+                                  "low_confidence_text": pv.low_confidence_text  # true → badge "Teks OCR" di UI
                                   } for pv, p in rows])
 
 
@@ -422,7 +422,7 @@ def correct_provision(pv_id: str, body: ProvisionCorrection, db: Session = Depen
     dv = db.get(DocumentVersion, pv.document_version_id)
     if dv.state not in (VersionState.SEGMENTED_DRAFT.value, VersionState.UNDER_CORRECTION.value):
         raise AppError(409, "VERSION_IMMUTABLE", "Versi yang sudah dipublikasikan tidak dapat diubah")
-    # [6e] validasi + koreksi sekaligus menghapus tanda OCR
+    # validasi + koreksi sekaligus menghapus tanda OCR
     if not body.text.strip():  # cegah pasal tersimpan kosong
         raise AppError(422, "EMPTY_TEXT", "Teks pasal tidak boleh kosong")
     before = {"text": pv.text, "low_confidence_text": pv.low_confidence_text}  # nilai lama untuk jejak audit
@@ -436,7 +436,7 @@ def correct_provision(pv_id: str, body: ProvisionCorrection, db: Session = Depen
     return ResponseWrapper(data={"id": str(pv.id)})
 
 
-# [6e] ENDPOINT BARU: tombol "Konfirmasi teks" di UI memanggil endpoint ini (khusus Analis)
+# Tombol "Konfirmasi teks" di UI memanggil endpoint ini (khusus Analis)
 @router.post("/api/v1/corpus/provision-versions/{pv_id}/confirm-text", response_model=ResponseWrapper[dict])
 def confirm_text(pv_id: str, db: Session = Depends(get_db),
                  user: AppUser = Depends(require("provision_correction", "U"))):
