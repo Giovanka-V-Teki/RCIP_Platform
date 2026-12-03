@@ -47,3 +47,27 @@ def test_source_is_approved_by_manager_not_admin(client):
     assert client.post(f"{P}/corpus/sources/{sid}/decision", headers=login(client, "admin"), json={"outcome": "APPROVED"}).status_code == 403
     r = client.post(f"{P}/corpus/sources/{sid}/approve", headers=login(client, "manager"), json={"outcome": "APPROVED"})
     assert r.status_code == 200 and r.json()["data"]["status"] == "ACTIVE"
+
+
+def test_role_combination_violating_sod_is_rejected_and_audited(client, db):
+    """FR-GOV-002 / FRD §4.3: kombinasi peran yang melanggar pemisahan tugas ditolak (SOD_ROLE_CONFLICT) dan tercatat."""
+    adm = login(client, "admin")
+    name = f"sod{uuid.uuid4().hex[:6]}"
+    # Auditor Internal + peran yang dapat menulis → ditolak
+    r = client.post(f"{P}/admin/users", headers=adm, json={"username": name, "email": f"{name}@contoh.id", "password": "rahasia123",
+                    "roles": ["INTERNAL_AUDITOR", "COMPLIANCE_OFFICER"], "justification": "uji SoD"})
+    assert r.status_code == 409 and r.json()["error_code"] == "SOD_ROLE_CONFLICT"
+    assert db.scalar(text("SELECT count(*) FROM platform.audit_event WHERE action = 'SOD_CONFLICT_DETECTED' "
+                          "AND after_state->>'username' = :n"), {"n": name}) == 1
+    # Administrator + peran pengambil keputusan → ditolak
+    r = client.post(f"{P}/admin/users", headers=adm, json={"username": name, "email": f"{name}@contoh.id", "password": "rahasia123",
+                    "roles": ["SYSTEM_ADMINISTRATOR", "COMPLIANCE_MANAGER"], "justification": "uji SoD"})
+    assert r.status_code == 409 and r.json()["error_code"] == "SOD_ROLE_CONFLICT"
+    # kombinasi yang sah diterima, lalu perubahan ke kombinasi terlarang ditolak
+    r = client.post(f"{P}/admin/users", headers=adm, json={"username": name, "email": f"{name}@contoh.id", "password": "rahasia123",
+                    "roles": ["REGULATORY_ANALYST", "LEGAL_REVIEWER"], "justification": "uji SoD"})
+    assert r.status_code == 200, r.text
+    uid = r.json()["data"]["id"]
+    r = client.patch(f"{P}/admin/users/{uid}", headers=adm, json={"roles": ["INTERNAL_AUDITOR", "REGULATORY_ANALYST"],
+                     "justification": "uji SoD"})
+    assert r.status_code == 409 and r.json()["error_code"] == "SOD_ROLE_CONFLICT"

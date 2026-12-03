@@ -18,7 +18,7 @@ Dinyatakan terbuka sesuai TRD §15.4 agar tidak ada penguji atau pengguna yang m
 9. Dataset evaluasi disusun oleh tim pengembang (risiko optimisme).
 
 ### Alur kerja
-10. **Kampanye asesmen** (PLANNED → IN_PROGRESS → EVIDENCE_PENDING …) belum ada; asesmen dicatat per kontrol. Pemilik Kontrol dapat mengisi **self-assessment** (desain & operasional: Ya/Sebagian/Tidak) di *Kontrol saya*, tetapi itu hanya masukan bagi Pejabat Kepatuhan, bukan asesmen resmi atau sign-off.
+10. **Kampanye asesmen** (PLANNED → IN_PROGRESS → EVIDENCE_PENDING …) belum ada; asesmen dicatat per kontrol. Pemilik Kontrol dapat mengisi **self-assessment** (desain & operasional: Ya/Sebagian/Tidak) di *Kontrol saya*, tetapi itu hanya masukan bagi Pejabat Kepatuhan, bukan asesmen resmi atau sign-off (BR-CAS-005-2). Belum ada (FR-CAS-005): penugasan per kampanye, pilihan "tidak dapat mengasesmen" yang memunculkan temuan, dan sanggahan kepemilikan.
 11. **Permintaan bukti** (FR-EVR-001, status REQUESTED) dan bukti `UNAVAILABLE` yang otomatis memunculkan temuan belum ada; bukti diunggah langsung. Masa berlaku bukti (EXPIRED otomatis) belum dijadwalkan.
 12. Status pemetaan kontrol PROPOSED/CONFIRMED dan pewarisan hasil asesmen yang ditampilkan eksplisit di laporan (E9.1) belum ada; penanda `SOURCE_CHANGED` sudah ada.
 13. Kewajiban: eskalasi ke Peninjau Hukum (PENDING_LEGAL) sudah ada; VALIDATED/PENDING_EFFECTIVE (tanggal berlaku di masa depan), RETIRED, SUPERSEDED, sitasi pendukung lintas dokumen (E8.2) belum diimplementasikan.
@@ -49,6 +49,7 @@ Fungsi dasarnya tersedia dan memenuhi kriteria penerimaan Proposal slide 28; rin
 32. **Tenggat kewajiban** (FR-AOM-008): kemunculan tenggat berulang per periode belum dibangkitkan; tenggat disimpan sebagai teks.
 33. **Riwayat pasal lintas versi** (FR-RCI-007) dan **halaman metrik kualitas korpus** (FR-RKM-012, termasuk jumlah dokumen UNKNOWN dan peringatan korpus < 30 dokumen) belum ada.
 34. **Akun** (FR-GOV-001): pembatasan 5 percobaan login gagal per menit sudah ada, tetapi penguncian akun setelah 5 kali gagal belum ada.
+35. **Tampilan kesenjangan material** (FR-DBR-002): Beranda Eksekutif menampilkan kewajiban aktif tanpa kontrol (bersitasi pasal) dan temuan kritis/tinggi yang terbuka; belum ada kontrol INEFFECTIVE pada kewajiban material, kewajiban tanpa pemilik, risiko diterima yang lewat tanggal tinjau, urutan berdasarkan materialitas, dan ekspor.
 
 ## Roadmap setelah capstone
 
@@ -63,6 +64,7 @@ Fungsi dasarnya tersedia dan memenuhi kriteria penerimaan Proposal slide 28; rin
 | 2 | Skema kewajiban lengkap, risiko kemungkinan × dampak, atribut kontrol, cakupan pemetaan (FR-AOM-005, FR-RCM-001–003) | Melengkapi W8–W9 sesuai FRD |
 | 2 | Penyelarasan pasal manual, ALIGNMENT_UNCERTAIN, PARSE_ARTEFACT_SUSPECTED (FR-RCI-002) | Korpus nyata sering dinomori ulang massal |
 | 2 | Penguncian akun, kebijakan & penggantian password, MFA (FR-GOV-001) | Kontrol keamanan akun sebelum dipakai di luar demo |
+| 2 | Tampilan kesenjangan material lengkap (FR-DBR-002) dan self-assessment per kampanye (FR-CAS-005) | Melengkapi tampilan Eksekutif & Pemilik Kontrol |
 | 3 | Ekspor laporan PDF/DOCX server-side bertanda tangan; scope laporan; filter tanggal ekspor jejak audit | Kebutuhan auditor |
 | 3 | Produksi: compose prod, HTTPS, ClamAV, enkripsi at-rest, pemindaian dependensi, observabilitas terpusat | Kesiapan deployment |
 | 3 | Promosi jawaban copilot menjadi draf rekaman (W15) | Sesuai FRD, setelah copilot generatif |
