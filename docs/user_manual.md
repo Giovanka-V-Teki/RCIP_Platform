@@ -14,7 +14,7 @@ Aturan umum: tombol yang tidak sesuai peran Anda tidak ditampilkan, dan server t
 
 ## Analis Regulasi (`analyst`)
 
-1. **Korpus & pasal** — daftarkan dokumen, unggah versi (.pdf/.txt), periksa hasil segmentasi pasal, lalu **Publikasikan** (versi terbit tidak dapat diubah).
+1. **Korpus & pasal** — daftarkan dokumen, unggah versi (.pdf/.txt), periksa hasil segmentasi pasal, lalu **Publikasikan** (versi terbit tidak dapat diubah). Data dokumen (nomor, judul, jenis, tahun) dapat diubah lewat tombol **Ubah** di daftar dokumen; isian nomor menampilkan contoh format sesuai jenis instrumen dan tahun dibatasi 4 digit.
 2. **Klasifikasi & silsilah** (panel kanan Korpus) — konfirmasi atau hapus label saran aturan; usulkan relasi *mengubah/mencabut/menggantikan* dengan memilih pasal penetap. Bila Peninjau Hukum meminta revisi (status *Analis sedang melakukan revisi*), perbaiki jenis relasi atau pasal penetap lalu klik **Ajukan ulang**. Analis tidak dapat menyetujui relasinya sendiri.
 3. **Perubahan regulasi** — klik *Bandingkan* untuk dokumen dengan dua versi terbit. Untuk tiap perubahan: pilih materialitas dan jenis, tulis alasan, **Simpan validasi**. Bila ragu secara hukum, **Eskalasi** ke Peninjau Hukum. Indikasi material dari sistem hanyalah petunjuk.
 4. **Sumber regulasi** — daftarkan sumber baru (otoritas/portal); sumber baru berlaku setelah disetujui Manajer Kepatuhan. Sumber dapat *Tangguhkan*, *Aktifkan kembali*, atau *Pensiunkan*.
