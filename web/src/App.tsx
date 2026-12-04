@@ -152,7 +152,7 @@ const PERSONAS: [string, string][] = [["officer", "Pejabat Kepatuhan"], ["manage
   ["analyst", "Analis Regulasi"], ["auditor", "Auditor Internal"], ["legal", "Peninjau Hukum"], ["executive", "Eksekutif"], ["admin", "Administrator"]];
 
 function Login({ onDone }: { onDone: (m: Me) => void }) {
-  const [u, setU] = useState("officer"), [p, setP] = useState("officer123"), [err, setErr] = useState("");
+  const [u, setU] = useState(""), [p, setP] = useState(""), [err, setErr] = useState("");
   const [showPw, setShowPw] = useState(false);  // ikon mata: tampilkan/sembunyikan password
   const [loggingIn, setLoggingIn] = useState(false);  // tombol Masuk menampilkan "Memproses…" selama menunggu server
   const go = async (e: FormEvent) => {
@@ -174,7 +174,7 @@ function Login({ onDone }: { onDone: (m: Me) => void }) {
     <section className="login-form">
       <form onSubmit={go} className="form">
         <h2>Masuk</h2>
-        <p className="muted small" style={{ margin: 0 }}>Pilih akun demo di bawah. Setiap peran memiliki menu dan aksi yang berbeda.</p>
+        <p className="muted small" style={{ margin: 0 }}>Masuk dengan akun Anda. Setiap peran memiliki menu dan aksi yang berbeda.</p>
         {err && <div className="notice error">{err}</div>}
         <label className="field">Username<input value={u} onChange={e => setU(e.target.value)} autoComplete="username" /></label>
                 <label className="field">Password<span className="pw-wrap">
@@ -188,8 +188,7 @@ function Login({ onDone }: { onDone: (m: Me) => void }) {
           </button>
         </span></label>
         <button className="btn primary" type="submit" disabled={loggingIn}>{loggingIn ? <><span className="spinner" aria-hidden="true" /> Memproses…</> : "Masuk"}</button>
-        <div className="persona">{PERSONAS.map(([n, l]) => <button type="button" key={n} className={u === n ? "on" : ""} onClick={() => { setU(n); setP(`${n}123`); }}><b>{n}</b>{l}</button>)}</div>
-        <p className="hint">Password akun demo: nama pengguna + 123 (mis. analyst123)</p>
+        <div className="persona">{PERSONAS.map(([n, l]) => <div key={n}><b>{n}</b>{l}</div>)}</div>
       </form>
     </section>
   </div>;

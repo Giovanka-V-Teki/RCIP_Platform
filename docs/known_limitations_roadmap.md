@@ -30,7 +30,7 @@ Dinyatakan terbuka sesuai TRD §15.4 agar tidak ada penguji atau pengguna yang m
 
 ### Platform & keamanan
 19. Tanpa MFA/refresh token; JWT disimpan di sessionStorage.
-20. **Akun demo** memakai password sederhana yang berbeda per akun (nama pengguna + `123`) dan halaman login mengisinya otomatis untuk memudahkan demo; wajib diganti sebelum dipakai di luar lingkungan demo. Belum ada kebijakan kompleksitas password maupun fitur ganti password oleh pengguna.
+20. **Akun demo** memakai password sederhana yang berbeda per akun (nama pengguna + `123`) (halaman login tidak lagi mengisi akun maupun menampilkan petunjuk password); wajib diganti sebelum dipakai di luar lingkungan demo. Belum ada kebijakan kompleksitas password maupun fitur ganti password oleh pengguna.
 21. Pemeriksaan berkas statis (bukan antivirus penuh); belum ada enkripsi berkas at-rest. Ekspor jejak audit sudah menyamarkan email dan nomor panjang (`app/shared/masking.py`).
 22. Ekspor jejak audit (FR-GOV-005) dapat disaring per jenis objek, objek, aksi, dan aktor, tetapi belum per rentang tanggal.
 23. Metrik in-process (hilang saat restart, per proses); belum ada Prometheus/alerting. Pemantauan job di menu Administrasi hanya menampilkan antrean outbox dan memicu worker secara manual.
