@@ -9,6 +9,10 @@ import type { Cite } from "../CitationPicker";
 
 // jenis instrumen yang bisa dipilih (SEOJK = Surat Edaran OJK)
 const INSTRUMENTS = INSTRUMENT_TYPES;
+// Contoh format nomor per jenis instrumen (sesuai pola di app/corpus/catalog.py); jenis lain memakai "NOMOR .. TAHUN .."
+const NUMBER_HINT: Record<string, string> = { POJK: "4/POJK.05/2021", SEOJK: "12/SEOJK.05/2026", PBI: "23/1/PBI/2021",
+  PADG: "21/9/PADG/2019", PADK: "5/PADK/2023", PDK: "5/PDK/2023" };
+const numberHint = (type: string) => NUMBER_HINT[type] || "NOMOR 16 TAHUN 2024";
 // isian awal form "Daftarkan dokumen" (termasuk metadata katalog)
 const EMPTY_ND = { canonical_number: "", title_id: "", instrument_type: "POJK", source_id: "", year: "", enacted_date: "", promulgated_date: "", gazette_ref: "" };
 // isian form "Ubah data dokumen" dari dokumen yang dipilih
@@ -45,6 +49,7 @@ export function Regulasi({ ctx }: { ctx: Ctx }) {
   const activeSources = (sources || []).filter(x => x.status === "ACTIVE");
   // filter daftar dokumen: kata kunci (nomor/judul/penerbit), status dokumen, jenis instrumen
   const [fq, setFq] = useState(""), [fStatus, setFStatus] = useState(""), [fType, setFType] = useState("");
+  const [editId, setEditId] = useState("");  // dokumen yang sedang diubah datanya (tidak perlu memilih versi)
   const { run, busy } = useAction(ctx.notify, reload);
   const analyst = can(ctx.me.role, "corpus_write"), officer = can(ctx.me.role, "obligation_extract");
   useEffect(() => { if (!sel && docs?.[0]?.versions.length) setSel(docs[0].versions[docs[0].versions.length - 1].id); }, [docs]);
@@ -120,11 +125,11 @@ export function Regulasi({ ctx }: { ctx: Ctx }) {
         {analyst && <section className="panel">
           <h2>Daftarkan dokumen</h2>
           <div className="form">
-            <label className="field">Nomor regulasi<input value={nd.canonical_number} onChange={e => setNd({ ...nd, canonical_number: e.target.value })} placeholder="POJK 4/POJK.05/2021" /></label>
+            <label className="field">Nomor regulasi<input value={nd.canonical_number} onChange={e => setNd({ ...nd, canonical_number: e.target.value })}placeholder={`mis. ${numberHint(nd.instrument_type)}`} /></label>
             <label className="field">Judul<input value={nd.title_id} onChange={e => setNd({ ...nd, title_id: e.target.value })} placeholder="Penerapan Manajemen Risiko bagi Bank Umum" /></label>
             <label className="field">Jenis instrumen<select value={nd.instrument_type} onChange={e => setNd({ ...nd, instrument_type: e.target.value })}>{INSTRUMENTS.map(x => <option key={x}>{x}</option>)}</select></label>
                         <div className="form-2">
-              <label className="field">Tahun (kosong = dari nomor)<input type="number" value={nd.year} onChange={e => setNd({ ...nd, year: e.target.value })} placeholder="2022" /></label>
+              <label className="field">Tahun (kosong = dari nomor)<input inputMode="numeric" maxLength={4} value={nd.year} onChange={e => setNd({ ...nd, year: e.target.value.replace(/\D/g, "") })} placeholder="mis. 2024" /></label>
               <label className="field">Rujukan lembaran<input value={nd.gazette_ref} onChange={e => setNd({ ...nd, gazette_ref: e.target.value })} placeholder="LN 2022/No. 196" /></label>
               <label className="field">Tanggal penetapan<input type="date" value={nd.enacted_date} onChange={e => setNd({ ...nd, enacted_date: e.target.value })} /></label>
               <label className="field">Tanggal pengundangan<input type="date" value={nd.promulgated_date} onChange={e => setNd({ ...nd, promulgated_date: e.target.value })} /></label>
@@ -159,7 +164,8 @@ export function Regulasi({ ctx }: { ctx: Ctx }) {
             {docs && <span className="small muted">{shown.length} dari {docs.length} dokumen</span>}
           </div>
           {shown.length ? <ul className="list">{shown.map(d => <li key={d.id}>
-            <div className="between"><div className="title">{d.canonical_number}</div><span className="row" style={{ gap: 4 }}><button className="btn sm ghost" onClick={() => ctx.go(`peraturan/${d.id}`)}>Detail</button><Status s={d.status} /></span></div><div className="sub">{d.issuer} · {d.title_id}</div>
+            <div className="between"><div className="title">{d.canonical_number}</div><span className="row" style={{ gap: 4 }}>{canDo(ctx.me.role, "doc_status", "U") && <button className="btn sm ghost" onClick={() => setEditId(editId === d.id ? "" : d.id)}>{editId === d.id ? "Tutup" : "Ubah"}</button>}<button className="btn sm ghost" onClick={() => ctx.go(`peraturan/${d.id}`)}>Detail</button><Status s={d.status} /></span></div><div className="sub">{d.issuer} · {d.title_id}</div>
+            {editId === d.id && <DocEdit key={`edit-${d.id}`} doc={d} busy={busy} run={run} onClose={() => setEditId("")} />}
             {!!d.labels?.length && <div className="row" style={{ marginTop: 6, gap: 4 }}>{d.labels.map((l, i) => <span key={i} className={`badge ${l.state === "CONFIRMED" ? "teal" : ""}`} title={`${l.dimension} · ${l.state === "CONFIRMED" ? "terkonfirmasi" : "saran aturan"}`}>{l.value}</span>)}</div>}
             <div className="row" style={{ marginTop: 8 }}>{d.versions.map(v => <span key={v.id} className="row" style={{ gap: 4 }}>
               {/* Tombol pilih versi; versi yang ditarik diberi keterangan "(ditarik)" */}
@@ -175,8 +181,6 @@ export function Regulasi({ ctx }: { ctx: Ctx }) {
             {analyst && <UploadForm busy={busy} onUpload={(f, url, eff, got) => upload(d.id, f, url, eff, got)} />}
           </li>)}</ul> : <Empty>{docs?.length ? "Tidak ada dokumen yang cocok dengan filter." : "Belum ada dokumen."}</Empty>}
         </section>
-        {/* ubah judul/nomor/jenis/penerbit dokumen terpilih (matriks: Perubahan status dokumen U = Analis) */}
-        {selDoc && canDo(ctx.me.role, "doc_status", "U") && <DocEdit key={`edit-${selDoc.id}`} doc={selDoc} busy={busy} run={run} />}
       </aside>
     </div>
   </>;
@@ -315,9 +319,9 @@ function OriginUrlFill({ v, busy, run }: { v: Doc["versions"][number]; busy: boo
 }
 /** Ubah data dokumen. Nomor regulasi dikunci bila dokumen pernah terbit
  *  (kewajiban & sitasi sudah memakai nomor itu); judul, jenis, dan penerbit tetap boleh diperbaiki. */
-function DocEdit({ doc, busy, run }: { doc: Doc; busy: boolean; run: Run }) {
-    const [f, setF] = useState(docForm(doc));
-  const [open, setOpen] = useState(false);
+function DocEdit({ doc, busy, run, onClose }: { doc: Doc; busy: boolean; run: Run; onClose?: () => void }) {
+  const [f, setF] = useState(docForm(doc));
+  const [open, setOpen] = useState(!!onClose);  // dibuka dari tombol "Ubah" di daftar → langsung tampil formulir
   const frozen = doc.versions.some(v => v.state === "PUBLISHED" || v.state === "WITHDRAWN");
   // kirim hanya kolom yang berubah
   const changes = Object.fromEntries(Object.entries(f).filter(([k, v]) => v.trim() !== String((doc as any)[k] ?? "")).map(([k, v]) => [k, v.trim()]));
@@ -341,9 +345,10 @@ function DocEdit({ doc, busy, run }: { doc: Doc; busy: boolean; run: Run }) {
       </div>
       <div className="row">
         <button className="btn primary sm" disabled={busy || !Object.keys(changes).length || !f.canonical_number.trim() || !f.title_id.trim()}
-          onClick={async () => { if (await run(() => api(`/corpus/documents/${doc.id}`, { method: "PATCH", body }), "Data dokumen diperbarui; tercatat di jejak audit.")) setOpen(false); }}>Simpan</button>
-        <button className="btn sm ghost" onClick={() => { setOpen(false); setF(docForm(doc)); }}>Batal</button>
+          onClick={async () => { if (await run(() => api(`/corpus/documents/${doc.id}`, { method: "PATCH", body }), "Data dokumen diperbarui; tercatat di jejak audit.")) { setOpen(false); onClose?.(); } }}>Simpan</button>
+       <button className="btn sm ghost" onClick={() => { setOpen(false); setF(docForm(doc)); onClose?.(); }}>Batal</button>
       </div>
+      {!Object.keys(changes).length && <p className="small muted" style={{ margin: 0 }}>Ubah salah satu isian untuk mengaktifkan tombol Simpan.</p>}
     </div>}
   </section>;
 }
