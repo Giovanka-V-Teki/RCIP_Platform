@@ -338,7 +338,7 @@ function DocEdit({ doc, busy, run, onClose }: { doc: Doc; busy: boolean; run: Ru
       <div className="form-2">
         <label className="field">Jenis<select value={f.instrument_type} onChange={e => setF({ ...f, instrument_type: e.target.value })}>{INSTRUMENTS.map(x => <option key={x}>{x}</option>)}</select></label>
         <label className="field">Penerbit<input value={f.issuer} onChange={e => setF({ ...f, issuer: e.target.value })} /></label>
-                <label className="field">Tahun<input type="number" value={f.year} onChange={e => setF({ ...f, year: e.target.value })} /></label>
+                <label className="field">Tahun<input inputMode="numeric" maxLength={4} value={f.year} onChange={e => setF({ ...f, year: e.target.value.replace(/\D/g, "") })} placeholder="mis. 2024" /></label>
         <label className="field">Rujukan lembaran<input value={f.gazette_ref} onChange={e => setF({ ...f, gazette_ref: e.target.value })} /></label>
         <label className="field">Tanggal penetapan<input type="date" value={f.enacted_date} onChange={e => setF({ ...f, enacted_date: e.target.value })} /></label>
         <label className="field">Tanggal pengundangan<input type="date" value={f.promulgated_date} onChange={e => setF({ ...f, promulgated_date: e.target.value })} /></label>
