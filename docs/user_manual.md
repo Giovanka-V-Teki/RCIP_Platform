@@ -4,7 +4,7 @@ RCIP membantu organisasi membuktikan kepatuhan: setiap kewajiban dapat ditelusur
 
 ## Masuk & navigasi
 
-Buka `http://localhost:5173`, pilih persona demo (password = nama pengguna + `123`, mis. `analyst123`). Bagian atas layar:
+Buka `http://localhost:5173`, ketik username dan password akun Anda (akun demo: password = nama pengguna + `123`, mis. `analyst123`). Bagian atas layar:
 - **Strip atas** — organisasi, tanggal, akun dan perannya, tombol Keluar.
 - **Menu** — *Pusat Regulasi* (korpus, perubahan, tanya regulasi), *Kepatuhan* (keberlakuan, kewajiban, risiko & kontrol, asesmen), *Temuan & Remediasi*, *Laporan & Audit* (laporan, jejak audit, administrasi).
 - **Pencarian** — ketik kata kunci, pilih kategori (Semua/Peraturan/Kewajiban/Temuan).
