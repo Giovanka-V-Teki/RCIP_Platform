@@ -4,3 +4,6 @@ data/korpus/** -text
 
 # Konfigurasi PostgreSQL dibaca di Linux (container): paksa akhir baris LF meski di-checkout di Windows
 docker/postgres/pg_hba.conf text eol=lf
+# Dibaca di Linux (container hosting): paksa LF
+start.sh text eol=lf
+Dockerfile.deploy text eol=lf

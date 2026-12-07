@@ -1,0 +1,16 @@
+# Blueprint Render (alternatif): web service gratis dari Dockerfile.deploy; database di Supabase (Session pooler).
+services:
+  - type: web
+    name: rcip
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./Dockerfile.deploy
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false          # diisi sendiri saat membuat Blueprint (string Session pooler Supabase)
+      - key: JWT_SECRET_KEY
+        generateValue: true  # dibuat acak oleh Render
+      - key: ENVIRONMENT
+        value: production
