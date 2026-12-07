@@ -1,7 +1,6 @@
-"""Hosting dengan peraturan asli: hanya akun persona + profil organisasi.
+"""Hosting: hanya akun persona + profil organisasi (setara seed.run; korpus seluruhnya dari data/korpus repo).
 
-Tanpa korpus sintetis (corpus_manifest.yaml) dan tanpa data kepatuhan sintetis; korpus berasal dari
-data/korpus (folder sintetis *_S_* dibuang saat build, lihat Dockerfile.deploy). Aman dijalankan tiap start.
+Tanpa data kepatuhan sintetis (seed.generate). Aman dijalankan tiap start.
 """
 import yaml
 from sqlalchemy import select, text
