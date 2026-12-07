@@ -3,5 +3,6 @@ set -e
 redis-server --daemonize yes --save "" --appendonly no --dir /tmp
 alembic upgrade head
 python -m seed.generate --seed 42
+python deploy_passwords.py  # password demo bawaan diganti DEMO_PASSWORD (wajib di production)
 celery -A app.worker.celery_app worker --beat --schedule /tmp/celerybeat-schedule --loglevel=info --concurrency=1 &
 exec uvicorn serve:app --host 0.0.0.0 --port "${PORT:-7860}"
