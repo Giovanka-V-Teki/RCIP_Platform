@@ -17,7 +17,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY --chown=user . .
 COPY --chown=user --from=web /web/dist ./web/dist
-RUN mkdir -p storage && chown -R user /app
+# Hanya peraturan asli: buang korpus sintetis (folder *_S_*, nomor S-...)
+RUN find data/korpus -mindepth 1 -maxdepth 1 -type d -name "*_S_*" -exec rm -rf {} + && mkdir -p storage && chown -R user /app
 USER user
 ENV PORT=7860 REDIS_URL=redis://localhost:6379/0
 EXPOSE 7860
